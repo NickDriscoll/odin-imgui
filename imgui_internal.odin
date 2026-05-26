@@ -2,22 +2,12 @@ package imgui
 
 import "core:c"
 
-@(private="file") ARCH :: "x64" when ODIN_ARCH == .amd64 else "arm64"
-
-when ODIN_OS == .Windows {
-	foreign import lib { "imgui_windows_" + ARCH + ".lib" }
-} else when ODIN_OS == .Linux {
-	foreign import lib {
-		"imgui_linux_" + ARCH + ".a",
-		"system:c++",
-	}
-} else when ODIN_OS == .Darwin {
-	foreign import lib {
-		"imgui_darwin_" + ARCH + ".a",
-		"system:c++",
-	}
+when ODIN_OS == .Darwin || ODIN_OS == .Linux {
+	foreign import lib { IMGUI_LIB_NAME, "system:c++" }
 } else when ODIN_OS == .JS {
 	foreign import lib "wasm/c_imgui_internal.o"
+} else {
+	foreign import lib { IMGUI_LIB_NAME }
 }
 
 ////////////////////////////////////////////////////////////

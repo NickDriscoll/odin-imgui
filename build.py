@@ -69,7 +69,7 @@ backend_deps = {
 compile_debug = False
 
 # @CONFIGURE:
-build_wasm = True
+build_wasm = False
 
 our_compiler = "cl"
 if platform.system() != "Windows" or build_wasm:
@@ -169,8 +169,8 @@ def get_platform_imgui_lib_name() -> str:
 	system = platform.system()
 
 	processor = None
-	if platform.machine() in ["AMD64", "x86_64"]: processor = "x64"
-	if platform.machine() in ["arm64"]:           processor = "arm64"
+	if platform.machine() in ["AMD64", "x86_64"]:  processor = "x64"
+	if platform.machine() in ["arm64", "aarch64"]: processor = "arm64"
 
 	binary_ext = "lib" if system == "Windows" else "a"
 

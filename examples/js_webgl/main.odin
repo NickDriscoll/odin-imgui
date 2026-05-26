@@ -63,7 +63,7 @@ step :: proc(dt: f64) -> (keep_going: bool) {
 }
 
 @(fini)
-fini :: proc() {
+fini :: proc "contextless" () {
 	context = g.ctx
 
 	imgui_impl_js.Shutdown()
