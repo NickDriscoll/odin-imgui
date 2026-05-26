@@ -71,9 +71,6 @@ compile_debug = False
 # @CONFIGURE:
 build_wasm = False
 
-# @CONFIGURE:
-build_imgui_internal = True
-
 platform_win32_like = platform.system() == "Windows"
 platform_unix_like = platform.system() == "Linux" or platform.system() == "Darwin"
 
@@ -314,14 +311,10 @@ def main():
 
 	# Generate Odin bindings
 	exec([sys.executable, pp("dear_bindings/dear_bindings.py"), "-o", pp("temp/c_imgui"), "--nogeneratedefaultargfunctions", "--imconfig-path", pp("imconfig.h"), pp("imgui/imgui.h")], "Running dear_bindings: ImGui")
-	if build_imgui_internal:
-		exec([sys.executable, pp("dear_bindings/dear_bindings.py"), "-o", pp("temp/c_imgui_internal"), "--include", pp("imgui/imgui.h"), "--nogeneratedefaultargfunctions", "--imconfig-path", pp("imconfig.h"), pp("imgui/imgui_internal.h")], "Running dear_bindings: ImGui Internal")
+	exec([sys.executable, pp("dear_bindings/dear_bindings.py"), "-o", pp("temp/c_imgui_internal"), "--include", pp("imgui/imgui.h"), "--nogeneratedefaultargfunctions", "--imconfig-path", pp("imconfig.h"), pp("imgui/imgui_internal.h")], "Running dear_bindings: ImGui Internal")
 
 	# Generate odin bindings from dear_bindings json file
-	if build_imgui_internal:
-		exec([sys.executable, pp("gen_odin.py"), "--imgui", pp("temp/c_imgui.json"), "--imconfig", pp("temp/c_imgui_imconfig.json"), "--imgui_internal", pp("temp/c_imgui_internal.json")], "Running odin-imgui")
-	else:
-		exec([sys.executable, pp("gen_odin.py"), "--imgui", pp("temp/c_imgui.json"), "--imconfig", pp("temp/c_imgui_imconfig.json")], "Running odin-imgui")
+	exec([sys.executable, pp("gen_odin.py"), "--imgui", pp("temp/c_imgui.json"), "--imconfig", pp("temp/c_imgui_imconfig.json"), "--imgui_internal", pp("temp/c_imgui_internal.json")], "Running odin-imgui")
 
 	# Find and copy imgui sources to temp folder
 	_imgui_headers = glob_copy("imgui", "*.h", "temp")
@@ -332,9 +325,7 @@ def main():
 
 	# Gather sources, defines, includes etc
 	all_sources = imgui_sources
-	all_sources += ["c_imgui.cpp"]
-	if build_imgui_internal:
-		all_sources.append("c_imgui_internal.cpp")
+	all_sources += ["c_imgui.cpp", "c_imgui_internal.cpp"]
 
 	# Write file describing the build configuration.
 	f = open("enabled.odin", "w+")
