@@ -844,6 +844,10 @@ _imgui_struct_skip_if_not_imgui_internal = [
 	"ImFontAtlasBuilder",
 ]
 
+_imgui_structs_skip = [
+	"ImFontGlyph", # Contains a bit field. Manually created in `imgui_manual.odin`
+]
+
 def write_structs(file: typing.IO, structs):
 	debug_set_emitting_kind("struct")
 
@@ -851,6 +855,8 @@ def write_structs(file: typing.IO, structs):
 	for struct in structs:
 		debug_set_emitting_key(struct["name"])
 		entire_name = struct["name"]
+
+		if entire_name in _imgui_structs_skip: continue
 
 		# # TODO[TS]: imvector
 		# # We have a manually written parapoly vector binding (Vector(T))
