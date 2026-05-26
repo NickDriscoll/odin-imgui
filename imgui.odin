@@ -5,7 +5,7 @@ import "core:math"
 when ODIN_OS == .Darwin || ODIN_OS == .Linux {
 	foreign import lib { IMGUI_LIB_NAME, "system:c++" }
 } else when ODIN_OS == .JS {
-	foreign import lib "wasm/c_imgui.o"
+	foreign import lib "wasm/dcimgui_nodefaultargfunctions.o"
 	@(require) foreign import "wasm/imgui.o"
 	@(require) foreign import "wasm/imgui_demo.o"
 	@(require) foreign import "wasm/imgui_draw.o"
@@ -2421,14 +2421,19 @@ foreign lib {
 	@(link_name="ImGui_GetIDPtr")  GetIDPtr  :: proc(ptr_id: rawptr) -> ID                             ---
 	@(link_name="ImGui_GetIDInt")  GetIDInt  :: proc(int_id: i32) -> ID                                ---
 	// Widgets: Text
-	@(link_name="ImGui_TextUnformatted") TextUnformatted :: proc(text: cstring, text_end: cstring = nil)              --- // raw text without formatting. Roughly equivalent to Text("%s", text) but: A) doesn't require null terminated string if 'text_end' is specified, B) it's faster, no memory copy is done, no buffer size limits, recommended for long chunks of text.
-	@(link_name="ImGui_Text")            Text            :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // formatted text
-	@(link_name="ImGui_TextColored")     TextColored     :: proc(col: Vec4, fmt: cstring, #c_vararg args: ..any)      --- // shortcut for PushStyleColor(ImGuiCol_Text, col); Text(fmt, ...); PopStyleColor();
-	@(link_name="ImGui_TextDisabled")    TextDisabled    :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // shortcut for PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]); Text(fmt, ...); PopStyleColor();
-	@(link_name="ImGui_TextWrapped")     TextWrapped     :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // shortcut for PushTextWrapPos(0.0f); Text(fmt, ...); PopTextWrapPos();. Note that this won't work on an auto-resizing window if there's no other widgets to extend the window width, yoy may need to set a size using SetNextWindowSize().
-	@(link_name="ImGui_LabelText")       LabelText       :: proc(label: cstring, fmt: cstring, #c_vararg args: ..any) --- // display text+label aligned the same way as value+label widgets
-	@(link_name="ImGui_BulletText")      BulletText      :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // shortcut for Bullet()+Text()
-	@(link_name="ImGui_SeparatorText")   SeparatorText   :: proc(label: cstring)                                      --- // currently: formatted text with a horizontal line
+	@(link_name="ImGui_TextUnformatted")         TextUnformatted         :: proc(text: cstring, text_end: cstring = nil)              --- // raw text without formatting. Roughly equivalent to Text("%s", text) but: A) doesn't require null terminated string if 'text_end' is specified, B) it's faster, no memory copy is done, no buffer size limits, recommended for long chunks of text.
+	@(link_name="ImGui_Text")                    Text                    :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // formatted text
+	@(link_name="ImGui_TextColored")             TextColored             :: proc(col: Vec4, fmt: cstring, #c_vararg args: ..any)      --- // shortcut for PushStyleColor(ImGuiCol_Text, col); Text(fmt, ...); PopStyleColor();
+	@(link_name="ImGui_TextColoredUnformatted")  TextColoredUnformatted  :: proc(col: Vec4, text: cstring)                            --- // shortcut for PushStyleColor(ImGuiCol_Text, col); Text(fmt, ...); PopStyleColor();
+	@(link_name="ImGui_TextDisabled")            TextDisabled            :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // shortcut for PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]); Text(fmt, ...); PopStyleColor();
+	@(link_name="ImGui_TextDisabledUnformatted") TextDisabledUnformatted :: proc(text: cstring)                                       --- // shortcut for PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]); Text(fmt, ...); PopStyleColor();
+	@(link_name="ImGui_TextWrapped")             TextWrapped             :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // shortcut for PushTextWrapPos(0.0f); Text(fmt, ...); PopTextWrapPos();. Note that this won't work on an auto-resizing window if there's no other widgets to extend the window width, yoy may need to set a size using SetNextWindowSize().
+	@(link_name="ImGui_TextWrappedUnformatted")  TextWrappedUnformatted  :: proc(text: cstring)                                       --- // shortcut for PushTextWrapPos(0.0f); Text(fmt, ...); PopTextWrapPos();. Note that this won't work on an auto-resizing window if there's no other widgets to extend the window width, yoy may need to set a size using SetNextWindowSize().
+	@(link_name="ImGui_LabelText")               LabelText               :: proc(label: cstring, fmt: cstring, #c_vararg args: ..any) --- // display text+label aligned the same way as value+label widgets
+	@(link_name="ImGui_LabelTextUnformatted")    LabelTextUnformatted    :: proc(label: cstring, text: cstring)                       --- // display text+label aligned the same way as value+label widgets
+	@(link_name="ImGui_BulletText")              BulletText              :: proc(fmt: cstring, #c_vararg args: ..any)                 --- // shortcut for Bullet()+Text()
+	@(link_name="ImGui_BulletTextUnformatted")   BulletTextUnformatted   :: proc(text: cstring)                                       --- // shortcut for Bullet()+Text()
+	@(link_name="ImGui_SeparatorText")           SeparatorText           :: proc(label: cstring)                                      --- // currently: formatted text with a horizontal line
 	// Widgets: Main
 	// - Most widgets return true when the value has been changed or when pressed/selected
 	// - You may also use one of the many IsItemXXX functions (e.g. IsItemActive, IsItemHovered, etc.) to query widget state.
@@ -2536,10 +2541,14 @@ foreign lib {
 	// - TreeNode functions return true when the node is open, in which case you need to also call TreePop() when you are finished displaying the tree node contents.
 	@(link_name="ImGui_TreeNode")                  TreeNode                  :: proc(label: cstring) -> bool                                                             ---
 	@(link_name="ImGui_TreeNodeStr")               TreeNodeStr               :: proc(str_id: cstring, fmt: cstring, #c_vararg args: ..any) -> bool                       --- // helper variation to easily decorrelate the id from the displayed string. Read the FAQ about why and how to use ID. to align arbitrary text at the same level as a TreeNode() you can use Bullet().
+	@(link_name="ImGui_TreeNodeStrUnformatted")    TreeNodeStrUnformatted    :: proc(str_id: cstring, text: cstring) -> bool                                             --- // helper variation to easily decorrelate the id from the displayed string. Read the FAQ about why and how to use ID. to align arbitrary text at the same level as a TreeNode() you can use Bullet().
 	@(link_name="ImGui_TreeNodePtr")               TreeNodePtr               :: proc(ptr_id: rawptr, fmt: cstring, #c_vararg args: ..any) -> bool                        --- // "
+	@(link_name="ImGui_TreeNodePtrUnformatted")    TreeNodePtrUnformatted    :: proc(ptr_id: rawptr, text: cstring) -> bool                                              --- // "
 	@(link_name="ImGui_TreeNodeEx")                TreeNodeEx                :: proc(label: cstring, flags: TreeNodeFlags = {}) -> bool                                  ---
 	@(link_name="ImGui_TreeNodeExStr")             TreeNodeExStr             :: proc(str_id: cstring, flags: TreeNodeFlags, fmt: cstring, #c_vararg args: ..any) -> bool ---
+	@(link_name="ImGui_TreeNodeExStrUnformatted")  TreeNodeExStrUnformatted  :: proc(str_id: cstring, flags: TreeNodeFlags, text: cstring) -> bool                       ---
 	@(link_name="ImGui_TreeNodeExPtr")             TreeNodeExPtr             :: proc(ptr_id: rawptr, flags: TreeNodeFlags, fmt: cstring, #c_vararg args: ..any) -> bool  ---
+	@(link_name="ImGui_TreeNodeExPtrUnformatted")  TreeNodeExPtrUnformatted  :: proc(ptr_id: rawptr, flags: TreeNodeFlags, text: cstring) -> bool                        ---
 	@(link_name="ImGui_TreePush")                  TreePush                  :: proc(str_id: cstring)                                                                    --- // ~ Indent()+PushID(). Already called by TreeNode() when returning true, but you can call TreePush/TreePop yourself if desired.
 	@(link_name="ImGui_TreePushPtr")               TreePushPtr               :: proc(ptr_id: rawptr)                                                                     --- // "
 	@(link_name="ImGui_TreePop")                   TreePop                   :: proc()                                                                                   --- // ~ Unindent()+PopID()
@@ -2599,15 +2608,17 @@ foreign lib {
 	// - Tooltips are windows following the mouse. They do not take focus away.
 	// - A tooltip window can contain items of any types.
 	// - SetTooltip() is more or less a shortcut for the 'if (BeginTooltip()) { Text(...); EndTooltip(); }' idiom (with a subtlety that it discard any previously submitted tooltip)
-	@(link_name="ImGui_BeginTooltip") BeginTooltip :: proc() -> bool                            --- // begin/append a tooltip window.
-	@(link_name="ImGui_EndTooltip")   EndTooltip   :: proc()                                    --- // only call EndTooltip() if BeginTooltip()/BeginItemTooltip() returns true!
-	@(link_name="ImGui_SetTooltip")   SetTooltip   :: proc(fmt: cstring, #c_vararg args: ..any) --- // set a text-only tooltip. Often used after a ImGui::IsItemHovered() check. Override any previous call to SetTooltip().
+	@(link_name="ImGui_BeginTooltip")          BeginTooltip          :: proc() -> bool                            --- // begin/append a tooltip window.
+	@(link_name="ImGui_EndTooltip")            EndTooltip            :: proc()                                    --- // only call EndTooltip() if BeginTooltip()/BeginItemTooltip() returns true!
+	@(link_name="ImGui_SetTooltip")            SetTooltip            :: proc(fmt: cstring, #c_vararg args: ..any) --- // set a text-only tooltip. Often used after a ImGui::IsItemHovered() check. Override any previous call to SetTooltip().
+	@(link_name="ImGui_SetTooltipUnformatted") SetTooltipUnformatted :: proc(text: cstring)                       --- // set a text-only tooltip. Often used after a ImGui::IsItemHovered() check. Override any previous call to SetTooltip().
 	// Tooltips: helpers for showing a tooltip when hovering an item
 	// - BeginItemTooltip() is a shortcut for the 'if (IsItemHovered(ImGuiHoveredFlags_ForTooltip) && BeginTooltip())' idiom.
 	// - SetItemTooltip() is a shortcut for the 'if (IsItemHovered(ImGuiHoveredFlags_ForTooltip)) { SetTooltip(...); }' idiom.
 	// - Where 'ImGuiHoveredFlags_ForTooltip' itself is a shortcut to use 'style.HoverFlagsForTooltipMouse' or 'style.HoverFlagsForTooltipNav' depending on active input type. For mouse it defaults to 'ImGuiHoveredFlags_Stationary | ImGuiHoveredFlags_DelayShort'.
-	@(link_name="ImGui_BeginItemTooltip") BeginItemTooltip :: proc() -> bool                            --- // begin/append a tooltip window if preceding item was hovered.
-	@(link_name="ImGui_SetItemTooltip")   SetItemTooltip   :: proc(fmt: cstring, #c_vararg args: ..any) --- // set a text-only tooltip if preceding item was hovered. override any previous call to SetTooltip().
+	@(link_name="ImGui_BeginItemTooltip")          BeginItemTooltip          :: proc() -> bool                            --- // begin/append a tooltip window if preceding item was hovered.
+	@(link_name="ImGui_SetItemTooltip")            SetItemTooltip            :: proc(fmt: cstring, #c_vararg args: ..any) --- // set a text-only tooltip if preceding item was hovered. override any previous call to SetTooltip().
+	@(link_name="ImGui_SetItemTooltipUnformatted") SetItemTooltipUnformatted :: proc(text: cstring)                       --- // set a text-only tooltip if preceding item was hovered. override any previous call to SetTooltip().
 	// Popups, Modals
 	//  - They block normal mouse hovering detection (and therefore most mouse interactions) behind them.
 	//  - If not modal: they can be closed by clicking anywhere outside them, or by pressing ESCAPE.
@@ -2750,12 +2761,13 @@ foreign lib {
 	@(link_name="ImGui_IsWindowDocked")        IsWindowDocked        :: proc() -> bool                                                                                                            --- // is current window docked into another window?
 	// Logging/Capture
 	// - All text output from the interface can be captured into tty/file/clipboard. By default, tree nodes are automatically opened during logging.
-	@(link_name="ImGui_LogToTTY")       LogToTTY       :: proc(auto_open_depth: i32 = -1)                          --- // start logging to tty (stdout)
-	@(link_name="ImGui_LogToFile")      LogToFile      :: proc(auto_open_depth: i32 = -1, filename: cstring = nil) --- // start logging to file
-	@(link_name="ImGui_LogToClipboard") LogToClipboard :: proc(auto_open_depth: i32 = -1)                          --- // start logging to OS clipboard
-	@(link_name="ImGui_LogFinish")      LogFinish      :: proc()                                                   --- // stop logging (close file, etc.)
-	@(link_name="ImGui_LogButtons")     LogButtons     :: proc()                                                   --- // helper to display buttons for logging to tty/file/clipboard
-	@(link_name="ImGui_LogText")        LogText        :: proc(fmt: cstring, #c_vararg args: ..any)                --- // pass text data straight to log (without being displayed)
+	@(link_name="ImGui_LogToTTY")           LogToTTY           :: proc(auto_open_depth: i32 = -1)                          --- // start logging to tty (stdout)
+	@(link_name="ImGui_LogToFile")          LogToFile          :: proc(auto_open_depth: i32 = -1, filename: cstring = nil) --- // start logging to file
+	@(link_name="ImGui_LogToClipboard")     LogToClipboard     :: proc(auto_open_depth: i32 = -1)                          --- // start logging to OS clipboard
+	@(link_name="ImGui_LogFinish")          LogFinish          :: proc()                                                   --- // stop logging (close file, etc.)
+	@(link_name="ImGui_LogButtons")         LogButtons         :: proc()                                                   --- // helper to display buttons for logging to tty/file/clipboard
+	@(link_name="ImGui_LogText")            LogText            :: proc(fmt: cstring, #c_vararg args: ..any)                --- // pass text data straight to log (without being displayed)
+	@(link_name="ImGui_LogTextUnformatted") LogTextUnformatted :: proc(text: cstring)                                      --- // pass text data straight to log (without being displayed)
 	// Drag and Drop
 	// - On source items, call BeginDragDropSource(), if it returns true also call SetDragDropPayload() + EndDragDropSource().
 	// - On target candidates, call BeginDragDropTarget(), if it returns true also call AcceptDragDropPayload() + EndDragDropTarget().
@@ -2914,6 +2926,7 @@ foreign lib {
 	@(link_name="ImGui_DebugStartItemPicker")           DebugStartItemPicker           :: proc()                                                                                                                             ---
 	@(link_name="ImGui_DebugCheckVersionAndDataLayout") DebugCheckVersionAndDataLayout :: proc(version_str: cstring, sz_io: uint, sz_style: uint, sz_vec2: uint, sz_vec4: uint, sz_drawvert: uint, sz_drawidx: uint) -> bool --- // This is called by IMGUI_CHECKVERSION() macro.
 	@(link_name="ImGui_DebugLog")                       DebugLog                       :: proc(fmt: cstring, #c_vararg args: ..any)                                                                                          --- // Call via IMGUI_DEBUG_LOG() for maximum stripping in caller code!
+	@(link_name="ImGui_DebugLogUnformatted")            DebugLogUnformatted            :: proc(text: cstring)                                                                                                                --- // Call via IMGUI_DEBUG_LOG() for maximum stripping in caller code!
 	// Memory Allocators
 	// - Those functions are not reliant on the current context.
 	// - DLL users: heaps and globals are not shared across DLL boundaries! You will need to call SetCurrentContext() + SetAllocatorFunctions()

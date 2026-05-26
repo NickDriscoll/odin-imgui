@@ -14,12 +14,11 @@ import random
 #		at this file unless they want to add a new backend.
 # - It could be nice to be able to generate into another folder, or just say --copy-into../../my_cool_folder
 
-# @CONFIGURE: Must be key into below table
-# Note that the backend files and examples may also have to be updated, if you use these.
-git_heads = {
-	"imgui": "v1.92.8-docking",
-	"dear_bindings": "DearBindings_v0.21_ImGui_v1.92.8-docking",
-}
+
+# @CONFIGURE: Should be a valid dear imgui tag or hash.
+# Note that if this is changed, that you will also have to acquire dear_bindings .json files for the same version:
+# https://github.com/dearimgui/dear_bindings/releases
+imgui_version = "v1.92.8-docking"
 
 # Note - tested with Odin version `dev-2025-07`
 
@@ -67,9 +66,8 @@ backend_deps = {
 
 # @CONFIGURE:
 compile_debug = False
-
 # @CONFIGURE:
-build_wasm = False
+build_wasm = True
 
 our_compiler = "cl"
 if platform.system() != "Windows" or build_wasm:
@@ -181,16 +179,21 @@ def get_platform_imgui_lib_name() -> str:
 
 def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], wasm: bool):
 	# Basic flags
+	compile_flags = compiler_select({
+		"cl": ["/DIMGUI_DISABLE_OBSOLETE_FUNCTIONS"],
+		"clang": ["-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS"],
+	})
+
 	# We aren't meant to have IMGUI_IMPL_API be extern "C"?
 	# https://github.com/ocornut/imgui/issues/7930#issuecomment-2319725332
 	if wasm:
-		compile_flags = ['-DIMGUI_IMPL_API=extern\"C\"', "-DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS", "-DIMGUI_DISABLE_FILE_FUNCTIONS", "--target=wasm32", "-mbulk-memory", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-nostdlib++", "-fno-use-cxa-atexit"]
+		compile_flags += ['-DIMGUI_IMPL_API=extern\"C\"', "-DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS", "-DIMGUI_DISABLE_FILE_FUNCTIONS", "--target=wasm32", "-mbulk-memory", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-nostdlib++", "-fno-use-cxa-atexit"]
 
 		assertx(has_tool("odin"), "odin not found!")
 		root = exec(["odin", "root"], "Get odin root")
 		compile_flags += ["--sysroot=" + root + "vendor/libc-shim"]
 	else:
-		compile_flags = compiler_select({
+		compile_flags += compiler_select({
 			"cl": ['/DIMGUI_IMPL_API=extern\\\"C\\\"'],
 			"clang": ['-DIMGUI_IMPL_API=extern\"C\"', "-fPIC", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-std=c++11"],
 		})
@@ -271,8 +274,7 @@ def main():
 		assertx(has_tool("ar"), "ar not found!")
 
 	# Check out bindings generator tools
-	ensure_checked_out_with_commit("imgui", "https://github.com/ocornut/imgui.git", git_heads["imgui"])
-	ensure_checked_out_with_commit("dear_bindings", "https://github.com/dearimgui/dear_bindings.git", git_heads["dear_bindings"])
+	ensure_checked_out_with_commit("imgui", "https://github.com/ocornut/imgui.git", imgui_version)
 
 	# Check out backend dependencies
 	if not path.isdir("backend_deps"): os.mkdir("backend_deps")
@@ -291,26 +293,24 @@ def main():
 	shutil.rmtree(path="temp", ignore_errors=True)
 	os.mkdir("temp")
 
-	# Generate Odin bindings
-	exec([sys.executable, pp("dear_bindings/dear_bindings.py"), "-o", pp("temp/c_imgui"), "--nogeneratedefaultargfunctions", "--imconfig-path", pp("imconfig.h"), pp("imgui/imgui.h")], "Running dear_bindings: ImGui")
-	exec([sys.executable, pp("dear_bindings/dear_bindings.py"), "-o", pp("temp/c_imgui_internal"), "--include", pp("imgui/imgui.h"), "--nogeneratedefaultargfunctions", "--imconfig-path", pp("imconfig.h"), pp("imgui/imgui_internal.h")], "Running dear_bindings: ImGui Internal")
+	# Generate odin bindings from dear_bindings json files
+	exec([sys.executable, pp("gen_odin.py"), "--imgui", pp("dcimgui/dcimgui_nodefaultargfunctions.json"), "--imgui_internal", pp("dcimgui/dcimgui_nodefaultargfunctions_internal.json")], "Running odin-imgui")
 
-	# Generate odin bindings from dear_bindings json file
-	exec([sys.executable, pp("gen_odin.py"), "--imgui", pp("temp/c_imgui.json"), "--imconfig", pp("temp/c_imgui_imconfig.json"), "--imgui_internal", pp("temp/c_imgui_internal.json")], "Running odin-imgui")
+	# We will be building up a list of files in the temp folder to compile.
+	all_sources = []
 
 	# Find and copy imgui sources to temp folder
 	_imgui_headers = glob_copy("imgui", "*.h", "temp")
 	imgui_sources = glob_copy("imgui", "*.cpp", "temp")
+	all_sources += imgui_sources
 
-	# We copied `imconfig.h` from imgui, but we have our own. Overwrite the previous one.
-	shutil.copy(pp("imconfig.h"), pp("temp/imconfig.h"))
-
-	# Gather sources, defines, includes etc
-	all_sources = imgui_sources
-	all_sources += ["c_imgui.cpp", "c_imgui_internal.cpp"]
+	# Find and copy cimgui sources to temp folder
+	_cimgui_headers = glob_copy("dcimgui", "*.h", "temp")
+	cimgui_sources = glob_copy("dcimgui", "*.cpp", "temp")
+	all_sources += cimgui_sources
 
 	# Write file describing the build configuration.
-	f = open("enabled.odin", "w+")
+	f = open("imgui_enabled.odin", "w+")
 	f.writelines([
 		"package imgui\n",
 		"\n",
@@ -318,20 +318,15 @@ def main():
 		"\n",
 	])
 
-	f.writelines([f"DEBUG_ENABLED :: {'true' if compile_debug else 'false'}", "\n"])
 	f.writelines([f"WASM_ENABLED :: {'true' if build_wasm else 'false'}", "\n", "\n"])
 
 	for backend_name in backends:
 		f.writelines([f"BACKEND_{backend_name.upper()}_ENABLED :: {'true' if backend_name in wanted_backends else 'false'}\n"])
 
-	if build_wasm:
-		compile(backend_deps_names, all_sources, True)
-	compile(backend_deps_names, all_sources, False)
+	compile(backend_deps_names, all_sources, build_wasm)
 
 	dest_binary = get_platform_imgui_lib_name()
-
-	expected_files = ["imgui.odin", "enabled.odin", dest_binary] # TODO: imconfig, internal
-
+	expected_files = ["imgui.odin", dest_binary]
 	for file in expected_files:
 		assertx(path.isfile(file), f"Missing file '{file}' in build folder! Something went wrong..")
 

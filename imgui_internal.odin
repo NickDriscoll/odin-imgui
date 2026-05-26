@@ -5,7 +5,7 @@ import "core:c"
 when ODIN_OS == .Darwin || ODIN_OS == .Linux {
 	foreign import lib { IMGUI_LIB_NAME, "system:c++" }
 } else when ODIN_OS == .JS {
-	foreign import lib "wasm/c_imgui_internal.o"
+	foreign import lib "wasm/dcimgui_nodefaultargfunctions_internal.o"
 } else {
 	foreign import lib { IMGUI_LIB_NAME }
 }
@@ -2429,14 +2429,17 @@ foreign lib {
 	@(link_name="cImCharIsBlankW")      cImCharIsBlankW      :: proc(_c: u32) -> bool                                                                           ---
 	@(link_name="cImCharIsXdigitA")     cImCharIsXdigitA     :: proc(_c: u8) -> bool                                                                            ---
 	// Helpers: Formatting
-	@(link_name="cImFormatString")                   cImFormatString                   :: proc(buf: cstring, buf_size: uint, fmt: cstring, #c_vararg args: ..any) -> i32      ---
-	@(link_name="cImFormatStringToTempBuffer")       cImFormatStringToTempBuffer       :: proc(out_buf: ^cstring, out_buf_end: ^cstring, fmt: cstring, #c_vararg args: ..any) ---
-	@(link_name="cImParseFormatFindStart")           cImParseFormatFindStart           :: proc(format: cstring) -> cstring                                                    ---
-	@(link_name="cImParseFormatFindEnd")             cImParseFormatFindEnd             :: proc(format: cstring) -> cstring                                                    ---
-	@(link_name="cImParseFormatTrimDecorations")     cImParseFormatTrimDecorations     :: proc(format: cstring, buf: cstring, buf_size: uint) -> cstring                      ---
-	@(link_name="cImParseFormatSanitizeForPrinting") cImParseFormatSanitizeForPrinting :: proc(fmt_in: cstring, fmt_out: cstring, fmt_out_size: uint)                         ---
-	@(link_name="cImParseFormatSanitizeForScanning") cImParseFormatSanitizeForScanning :: proc(fmt_in: cstring, fmt_out: cstring, fmt_out_size: uint) -> cstring              ---
-	@(link_name="cImParseFormatPrecision")           cImParseFormatPrecision           :: proc(format: cstring, default_value: i32) -> i32                                    ---
+	@(link_name="cImFormatString") cImFormatString :: proc(buf: cstring, buf_size: uint, fmt: cstring, #c_vararg args: ..any) -> i32 ---
+	// Helpers: Formatting
+	@(link_name="cImFormatStringUnformatted")             cImFormatStringUnformatted             :: proc(buf: cstring, buf_size: uint, text: cstring) -> i32                            ---
+	@(link_name="cImFormatStringToTempBuffer")            cImFormatStringToTempBuffer            :: proc(out_buf: ^cstring, out_buf_end: ^cstring, fmt: cstring, #c_vararg args: ..any) ---
+	@(link_name="cImFormatStringToTempBufferUnformatted") cImFormatStringToTempBufferUnformatted :: proc(out_buf: ^cstring, out_buf_end: ^cstring, text: cstring)                       ---
+	@(link_name="cImParseFormatFindStart")                cImParseFormatFindStart                :: proc(format: cstring) -> cstring                                                    ---
+	@(link_name="cImParseFormatFindEnd")                  cImParseFormatFindEnd                  :: proc(format: cstring) -> cstring                                                    ---
+	@(link_name="cImParseFormatTrimDecorations")          cImParseFormatTrimDecorations          :: proc(format: cstring, buf: cstring, buf_size: uint) -> cstring                      ---
+	@(link_name="cImParseFormatSanitizeForPrinting")      cImParseFormatSanitizeForPrinting      :: proc(fmt_in: cstring, fmt_out: cstring, fmt_out_size: uint)                         ---
+	@(link_name="cImParseFormatSanitizeForScanning")      cImParseFormatSanitizeForScanning      :: proc(fmt_in: cstring, fmt_out: cstring, fmt_out_size: uint) -> cstring              ---
+	@(link_name="cImParseFormatPrecision")                cImParseFormatPrecision                :: proc(format: cstring, default_value: i32) -> i32                                    ---
 	// Helpers: UTF-8 <> wchar conversions
 	@(link_name="cImTextCharToUtf8")                    cImTextCharToUtf8                    :: proc(out_buf: ^[5]u8, _c: u32) -> i32                                                                                                                                                                      --- // return output UTF-8 bytes count
 	@(link_name="cImTextStrToUtf8")                     cImTextStrToUtf8                     :: proc(out_buf: cstring, out_buf_size: i32, in_text: ^Wchar, in_text_end: ^Wchar) -> i32                                                                                                                     --- // return output UTF-8 bytes count

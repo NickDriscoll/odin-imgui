@@ -19,7 +19,7 @@ from os import path
 # @(link_name) Should be avoided where possible to reduce noise
 # Investigate whether Ex functions can be removed in favor of actually respecting default args and proc groups
 
-g_has_imgui_internal_and_is_not_in_imgui_internal = False
+g_processing_imgui_internal = False
 
 # HELPERS
 def nice_stack(start: int = 0):
@@ -378,7 +378,7 @@ import "core:math"
 when ODIN_OS == .Darwin || ODIN_OS == .Linux {
 	foreign import lib { IMGUI_LIB_NAME, "system:c++" }
 } else when ODIN_OS == .JS {
-	foreign import lib "wasm/c_imgui.o"
+	foreign import lib "wasm/dcimgui_nodefaultargfunctions.o"
 	@(require) foreign import "wasm/imgui.o"
 	@(require) foreign import "wasm/imgui_demo.o"
 	@(require) foreign import "wasm/imgui_draw.o"
@@ -396,7 +396,7 @@ import "core:c"
 when ODIN_OS == .Darwin || ODIN_OS == .Linux {
 	foreign import lib { IMGUI_LIB_NAME, "system:c++" }
 } else when ODIN_OS == .JS {
-	foreign import lib "wasm/c_imgui_internal.o"
+	foreign import lib "wasm/dcimgui_nodefaultargfunctions_internal.o"
 } else {
 	foreign import lib { IMGUI_LIB_NAME }
 }""")
@@ -525,6 +525,8 @@ for define in _define_overrides.keys():
 
 # Evaluated define and value
 processed_defines = {}
+
+def manually_set_define(define_name, value): processed_defines[define_name] = value
 
 # Checks if define is defined, and make sure that we're allowed to use the define in the first place.
 def _ifdef(define: str) -> bool:
@@ -862,7 +864,7 @@ def write_structs(file: typing.IO, structs):
 		# # We have a manually written parapoly vector binding (Vector(T))
 		# if entire_name.startswith("ImVector_"): continue
 
-		if g_has_imgui_internal_and_is_not_in_imgui_internal and entire_name in _imgui_struct_skip_if_not_imgui_internal:
+		if not g_processing_imgui_internal and entire_name in _imgui_struct_skip_if_not_imgui_internal:
 			continue
 
 		if not passes_conditionals(struct): continue
@@ -1066,26 +1068,15 @@ def main():
 	parser = argparse.ArgumentParser()
 
 	parser.add_argument("--imgui", required=True, help="The dear_bindings json file for imgui.h")
-	parser.add_argument("--imconfig", required=True, help="The dear_bindings json file for imconfig.h")
-	parser.add_argument("--imgui_internal", help="The dear_bindings json file for imgui_internal.h")
+	# parser.add_argument("--imconfig", required=True, help="The dear_bindings json file for imconfig.h")
+	parser.add_argument("--imgui_internal", required=True, help="The dear_bindings json file for imgui_internal.h")
 
 	args = parser.parse_args()
 
-	has_imgui_internal = bool(args.imgui_internal)
+	global g_processing_imgui_internal
+	g_processing_imgui_internal = False
 
-	global g_has_imgui_internal_and_is_not_in_imgui_internal
-	g_has_imgui_internal_and_is_not_in_imgui_internal = has_imgui_internal
-
-	# Read imconfig. Should be only defines
-	debug_set_parsing_file("imconfig.h")
-	imconfig_info = json.load(open(args.imconfig))
-	imconfig_file = open("imconfig.odin", "w+")
-	write_global_header(imconfig_file)
-	ingest_and_write_defines(imconfig_file, imconfig_info["defines"])
-	assert len(imconfig_info["enums"]) == 0
-	assert len(imconfig_info["structs"]) == 0
-	assert len(imconfig_info["functions"]) == 0
-	assert len(imconfig_info["typedefs"]) == 0
+	manually_set_define("IMGUI_DISABLE_OBSOLETE_FUNCTIONS", True)
 
 	# Read main imgui file
 	debug_set_parsing_file("imgui.h")
@@ -1100,18 +1091,17 @@ def main():
 	write_functions(imgui_file, imgui_info["functions"])
 	write_typedefs(imgui_file, imgui_info["typedefs"])
 
-	# Read imgui_internal file, if present.
-	if has_imgui_internal:
-		g_has_imgui_internal_and_is_not_in_imgui_internal = False
-		debug_set_parsing_file("imgui_internal.h")
-		imgui_internal_info = json.load(open(args.imgui_internal))
-		imgui_internal_file = open("imgui_internal.odin", "w+")
-		write_global_header(imgui_internal_file)
-		write_import_header_internal(imgui_internal_file)
-		ingest_and_write_defines(imgui_internal_file, imgui_internal_info["defines"])
-		write_enums(imgui_internal_file, imgui_internal_info["enums"])
-		write_structs(imgui_internal_file, imgui_internal_info["structs"])
-		write_functions(imgui_internal_file, imgui_internal_info["functions"])
-		write_typedefs(imgui_internal_file, imgui_internal_info["typedefs"])
+	# Read imgui_internal file
+	g_processing_imgui_internal = True
+	debug_set_parsing_file("imgui_internal.h")
+	imgui_internal_info = json.load(open(args.imgui_internal))
+	imgui_internal_file = open("imgui_internal.odin", "w+")
+	write_global_header(imgui_internal_file)
+	write_import_header_internal(imgui_internal_file)
+	ingest_and_write_defines(imgui_internal_file, imgui_internal_info["defines"])
+	write_enums(imgui_internal_file, imgui_internal_info["enums"])
+	write_structs(imgui_internal_file, imgui_internal_info["structs"])
+	write_functions(imgui_internal_file, imgui_internal_info["functions"])
+	write_typedefs(imgui_internal_file, imgui_internal_info["typedefs"])
 
 if __name__ == "__main__": main()
