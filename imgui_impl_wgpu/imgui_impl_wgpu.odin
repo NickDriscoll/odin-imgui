@@ -236,7 +236,7 @@ GetBackendData :: proc() -> ^Data {
 }
 
 @(private)
-CreateShaderModule :: proc(source: string) -> (stage_desc: wgpu.ProgrammableStageDescriptor) {
+CreateShaderModule :: proc(source: string) -> (stage_desc: wgpu.ComputeState) {
 	bd := GetBackendData()
 
 	stage_desc.module = wgpu.DeviceCreateShaderModule(bd.device, &{
@@ -416,9 +416,9 @@ CreateDeviceObjects :: proc() {
 				stepMode       = .Vertex,
 				attributeCount = 3,
 				attributes     = raw_data([]wgpu.VertexAttribute{
-					{.Float32x2, cast(u64)offset_of(imgui.DrawVert, pos), 0},
-					{.Float32x2, cast(u64)offset_of(imgui.DrawVert, uv),  1},
-					{.Unorm8x4,  cast(u64)offset_of(imgui.DrawVert, col), 2},
+					{nil, .Float32x2, cast(u64)offset_of(imgui.DrawVert, pos), 0},
+					{nil, .Float32x2, cast(u64)offset_of(imgui.DrawVert, uv),  1},
+					{nil, .Unorm8x4,  cast(u64)offset_of(imgui.DrawVert, col), 2},
 				}),
 			},
 		},

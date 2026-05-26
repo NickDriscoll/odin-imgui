@@ -107,6 +107,8 @@ NewFrame :: proc(dt: f32) {
 		.ResizeNESW = "nesw-resize",
 		.ResizeNWSE = "nwse-resize",
 		.Hand       = "grabbing",
+		.Wait       = "wait",
+		.Progress   = "progress",
 		.NotAllowed = "not-allowed",
 		.COUNT      = "default",
 	}
@@ -152,7 +154,7 @@ translate_gamepad :: proc(key: imgui.Key, mapping: string) -> int {
 	}
 
 	#partial switch key {
-	case .GamepadStart:     return 9 
+	case .GamepadStart:     return 9
 	case .GamepadBack:      return 8
 	case .GamepadFaceLeft:  return 2
 	case .GamepadFaceRight: return 1

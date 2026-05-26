@@ -15,7 +15,7 @@ WGPU_JS="$ODIN_ROOT/vendor/wgpu/wgpu.js"
 
 odin build . -target:js_wasm32 -out:web/module.wasm \
 	-extra-linker-flags:"--export-table --import-memory --initial-memory=$INITIAL_MEMORY_BYTES --max-memory=$MAX_MEMORY_BYTES" \
-	-vet -strict-style -disallow-do -vet-tabs -vet-cast $@
+	-vet -strict-style -disallow-do -vet-tabs -vet-cast $@ -max-error-count:3
 
 cp $ODIN_JS web/odin.js
 cp $WGPU_JS web/wgpu.js

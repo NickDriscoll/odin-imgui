@@ -376,6 +376,8 @@ def write_import_header(file: typing.IO):
 import "core:c"
 import "core:math"
 
+_ :: c
+
 @(private="file") ARCH :: "x64" when ODIN_ARCH == .amd64 else "arm64"
 
 when ODIN_OS == .Windows {
