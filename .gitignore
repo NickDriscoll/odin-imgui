@@ -1,6 +1,9 @@
+# Artefacts from building and running examples
 examples/*.exe
 examples/*.bin
+examples/*.dll
 examples/imgui.ini
+
 temp/
 imgui/
 dear_bindings/

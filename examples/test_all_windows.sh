@@ -10,4 +10,6 @@ odin run null
 odin run sdl2_directx11
 odin run sdl2_opengl3
 # odin run sdl2_sdlrenderer2 (odin version too old)
+odin run sdl3_sdlrenderer3
+odin run sdl3_sdlgpu3
 

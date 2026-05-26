@@ -8,7 +8,7 @@ else when ODIN_OS == .Darwin  {
 	when ODIN_ARCH == .amd64 { foreign import lib "../imgui_darwin_x64.a" } else { foreign import lib "../imgui_darwin_arm64.a" }
 }
 
-// imgui_impl_opengl3.h
+// imgui_impl_null.h
 // Last checked `v1.92.8-docking` (b885382)
 
 // This is designed if you need to use a blind Dear Imgui context with no input and no output.

@@ -19,7 +19,7 @@ foreign lib {
 	RenderDrawData :: proc(draw_data: ^imgui.DrawData, renderer: ^sdl.Renderer) ---
 
 	// Called by Init/NewFrame/Shutdown
-	CreateDeviceObjects  :: proc() -> bool ---
+	CreateDeviceObjects  :: proc() ---
 	DestroyDeviceObjects :: proc() ---
 
 	// (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.

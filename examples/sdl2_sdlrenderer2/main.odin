@@ -1,6 +1,6 @@
 package imgui_example_sdl2_sdlrenderer2
 
-// This is an example of using the bindings with SDL2 and SDL_Renderer
+// This is an example of using the bindings with SDL2 and SDL_Renderer2
 // For a more complete example with comments, see:
 // https://github.com/ocornut/imgui/blob/docking/examples/example_sdl2_sdlrenderer2/main.cpp
 // Based on the above at tag `v1.91.1-docking` (24b077)

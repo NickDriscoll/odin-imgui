@@ -20,8 +20,8 @@ foreign lib {
 	RenderDrawData :: proc(draw_data: ^imgui.DrawData) ---
 
 	// Use if you want to reset your rendering device without losing Dear ImGui state.
-	InvalidateDeviceObjects :: proc() ---
 	CreateDeviceObjects     :: proc() -> bool ---
+	InvalidateDeviceObjects :: proc() ---
 
 	// (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.
 	UpdateTexture :: proc(tex: ^imgui.TextureData) ---
