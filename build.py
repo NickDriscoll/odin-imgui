@@ -69,10 +69,11 @@ backend_deps = {
 compile_debug = False
 
 # @CONFIGURE:
-build_wasm = False
+build_wasm = True
 
-platform_win32_like = platform.system() == "Windows"
-platform_unix_like = platform.system() == "Linux" or platform.system() == "Darwin"
+our_compiler = "cl"
+if platform.system() != "Windows" or build_wasm:
+	our_compiler = "clang"
 
 # Assert which doesn't clutter the output
 def assertx(cond: bool, msg: str):
@@ -131,16 +132,15 @@ def glob_copy(root_dir: str, glob_pattern: str, dest_dir: str):
 	copy(root_dir, the_files, dest_dir)
 	return the_files
 
-def platform_select(the_options) -> list[str]:
-	""" Given a dict like eg. { "windows": "/DCOOL_DEFINE", "linux, darwin": "-DCOOL_DEFINE" }
-	Returns the correct value for the active platform. """
-	our_platform = platform.system().lower()
-	for platforms_string in the_options:
-		if platforms_string.lower().find(our_platform) != -1:
-			return the_options[platforms_string]
+def compiler_select(the_options) -> list[str]:
+	""" Given a dict like eg. { "cl": "/DCOOL_DEFINE", "clang, gcc": "-DCOOL_DEFINE" }
+	Returns the correct value for the active compiler. """
+	for compilers_string in the_options:
+		if compilers_string.lower().find(our_compiler) != -1:
+			return the_options[compilers_string]
 
 	print(the_options)
-	assertx(False, f"Couldn't find active platform ({our_platform}) in the above options!")
+	assertx(False, f"Couldn't find active compiler ({our_compiler}) in the above options!")
 	return []
 
 def pp(the_path: str) -> str:
@@ -188,16 +188,16 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 
 		assertx(has_tool("odin"), "odin not found!")
 		root = exec(["odin", "root"], "Get odin root")
-		compile_flags += ["--sysroot=" + root + "vendor/libc"]
+		compile_flags += ["--sysroot=" + root + "vendor/libc-shim"]
 	else:
-		compile_flags = platform_select({
-			"windows": ['/DIMGUI_IMPL_API=extern\\\"C\\\"'],
-			"linux, darwin": ['-DIMGUI_IMPL_API=extern\"C\"', "-fPIC", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-std=c++11"],
+		compile_flags = compiler_select({
+			"cl": ['/DIMGUI_IMPL_API=extern\\\"C\\\"'],
+			"clang": ['-DIMGUI_IMPL_API=extern\"C\"', "-fPIC", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-std=c++11"],
 		})
 
 	# Optimization flags
-	if compile_debug: compile_flags += platform_select({ "windows": ["/Od", "/Z7"], "linux, darwin": ["-g", "-O0"] })
-	else: compile_flags += platform_select({ "windows": ["/O2"], "linux, darwin": ["-O3"] })
+	if compile_debug: compile_flags += compiler_select({ "cl": ["/Od", "/Z7"], "clang": ["-g", "-O0"] })
+	else: compile_flags += compiler_select({ "cl": ["/O2"], "clang": ["-O3"] })
 
 	if not wasm:
 		# Find and copy imgui backend sources to temp folder
@@ -225,7 +225,7 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 			if backend_name == "sdlgpu3":
 				shutil.copy(pp("imgui/backends/imgui_impl_sdlgpu3_shaders.h"), "temp")
 
-			for define in backend.get("defines", []): compile_flags += [platform_select({ "windows": f"/D{define}", "linux, darwin": f"-D{define}" })]
+			for define in backend.get("defines", []): compile_flags += [compiler_select({ "cl": f"/D{define}", "clang": f"-D{define}" })]
 
 		# Add backend dependency include paths
 		for backend_dep in backend_deps_names:
@@ -233,12 +233,12 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 			if "include" in backend_deps[backend_dep]:
 				include_path = backend_deps[backend_dep]["include"]
 
-			if platform_win32_like:  compile_flags += ["/I" + path.join("..", "backend_deps", include_path)]
-			elif platform_unix_like: compile_flags += ["-I" + path.join("..", "backend_deps", include_path)]
+			if our_compiler == "cl": compile_flags += ["/I" + path.join("..", "backend_deps", include_path)]
+			else:                    compile_flags += ["-I" + path.join("..", "backend_deps", include_path)]
 
 	all_objects = []
-	if platform_win32_like: all_objects += map(lambda file: file.removesuffix(".cpp") + ".obj", all_sources)
-	elif platform_unix_like:
+	if our_compiler == "cl": all_objects += map(lambda file: file.removesuffix(".cpp") + ".obj", all_sources)
+	else:
 		for file in all_sources:
 			if file.endswith(".cpp"): all_objects.append(file.removesuffix(".cpp") + ".o")
 			elif file.endswith(".mm"): all_objects.append(file.removesuffix(".mm") + ".o")
@@ -246,8 +246,8 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 	os.chdir("temp")
 
 	# cl.exe, *in particular*, won't work without running vcvarsall first, even if cl.exe is in the path.
-	if platform_win32_like:  exec_vcvars(["cl"] + compile_flags + ["/c"] + all_sources, "Compiling sources")
-	elif platform_unix_like: exec(["clang"] + compile_flags + ["-c"] + all_sources, "Compiling sources")
+	if our_compiler == "cl": exec_vcvars(["cl"] + compile_flags + ["/c"] + all_sources, "Compiling sources cl")
+	else:                    exec(["clang"] + compile_flags + ["-c"] + all_sources, "Compiling sources clang")
 
 	os.chdir("..")
 
@@ -257,8 +257,8 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 		shutil.rmtree(path="wasm", ignore_errors=True)
 		os.mkdir("wasm")
 		copy("temp", all_objects, "wasm")
-	elif platform_win32_like: exec_vcvars(["lib", "/OUT:" + dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
-	elif platform_unix_like:  exec(["ar", "rcs", dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
+	elif our_compiler == "cl": exec_vcvars(["lib", "/OUT:" + dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
+	else:                      exec(["ar", "rcs", dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
 
 def main():
 	assertx(path.isfile("build.py"), "You have to run the script from within the repository for now!")
@@ -266,7 +266,7 @@ def main():
 	# Check that CLI tools are available
 	assertx(has_tool("git"), "Git not available!")
 
-	if platform_unix_like:
+	if our_compiler != "cl":
 		assertx(has_tool("clang"), "clang not found!")
 		assertx(has_tool("ar"), "ar not found!")
 

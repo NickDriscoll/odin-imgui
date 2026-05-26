@@ -35,7 +35,7 @@ Init :: proc(init_info: InitInfo = INIT_INFO_DEFAULT, allocator := context.alloc
 	io.BackendRendererUserData = bd
 	io.BackendRendererName = "imgui_impl_webgpu"
 
-	io.BackendFlags += {.RendererHasVtxOffset}
+	io.BackendFlags += {.RendererHasVtxOffset, .RendererHasTextures}
 
 	bd.initInfo           = init_info
 	bd.device             = init_info.Device
@@ -87,6 +87,13 @@ RenderDrawData :: proc(draw_data: ^imgui.DrawData, pass_encoder: wgpu.RenderPass
 	fb := draw_data.DisplaySize * draw_data.FramebufferScale
 	if fb.x <= 0 || fb.y <= 0 || draw_data.CmdListsCount == 0 {
 		return
+	}
+
+	if draw_data.Textures != nil {
+		textures := cast([^]^imgui.TextureData)draw_data.Textures.Data
+		for tex in textures[:draw_data.Textures.Size] {
+			UpdateTexture(tex)
+		}
 	}
 
 	bd := GetBackendData()
@@ -289,60 +296,89 @@ SetupRenderState :: proc(draw_data: ^imgui.DrawData, ctx: wgpu.RenderPassEncoder
 }
 
 @(private)
-CreateFontsTexture :: proc() {
+DestroyTexture :: proc(tex: ^imgui.TextureData) {
+	texture := cast(wgpu.Texture)tex.BackendUserData
+	texture_view := cast(wgpu.TextureView)cast(uintptr)tex.TexID
+
+	wgpu.TextureViewRelease(texture_view)
+	wgpu.TextureRelease(texture)
+
+	imgui.TextureData_SetTexID(tex, 0)
+	imgui.TextureData_SetStatus(tex, .Destroyed)
+	tex.BackendUserData = nil
+}
+
+UpdateTexture :: proc(tex: ^imgui.TextureData) {
 	bd := GetBackendData()
-	io := imgui.GetIO()
-	pixels: ^byte
-	width, height, size_pp: i32
-	imgui.FontAtlas_GetTexDataAsRGBA32(io.Fonts, &pixels, &width, &height, &size_pp)
+	if tex.Status == .WantCreate {
 
-	bd.renderResources.fontTexture = wgpu.DeviceCreateTexture(bd.device, &{
-		label     = "Dear ImGui font Texture",
-		dimension = ._2D,
-		size = {
-			width              = cast(u32)width,
-			height             = cast(u32)height,
-			depthOrArrayLayers = 1,
-		},
-		sampleCount   = 1,
-		format        = .RGBA8Unorm,
-		mipLevelCount = 1,
-		usage         = {.CopyDst, .TextureBinding},
-	})
-	bd.renderResources.fontTextureView = wgpu.TextureCreateView(bd.renderResources.fontTexture, &{
-		format          = .RGBA8Unorm,
-		dimension       = ._2D,
-		mipLevelCount   = 1,
-		arrayLayerCount = 1,
-		aspect          = .All,
-	})
+		assert(tex.Format == .RGBA32)
+		assert(tex.TexID == 0 && tex.BackendUserData == nil)
 
-	wgpu.QueueWriteTexture(
-		bd.defaultQueue,
-		&{
-			texture = bd.renderResources.fontTexture,
-			aspect  = .All,
-		},
-		pixels,
-		cast(uint)width * cast(uint)height * cast(uint)size_pp,
-		&{
-			bytesPerRow  = cast(u32)width * cast(u32)size_pp,
-			rowsPerImage = cast(u32)height,
-		},
-		&{ cast(u32)width, cast(u32)height, 1 },
-	)
+		texture := wgpu.DeviceCreateTexture(bd.device, &{
+			dimension = ._2D,
+			size = {
+				width              = u32(tex.Width),
+				height             = u32(tex.Height),
+				depthOrArrayLayers = 1,
+			},
+			sampleCount   = 1,
+			format        = .RGBA8Unorm,
+			mipLevelCount = 1,
+			usage         = {.CopyDst, .TextureBinding},
+		})
 
-	bd.renderResources.sampler = wgpu.DeviceCreateSampler(bd.device, &{
-		minFilter     = .Linear,
-		magFilter     = .Linear,
-		mipmapFilter  = .Linear,
-		addressModeU  = .ClampToEdge,
-		addressModeV  = .ClampToEdge,
-		addressModeW  = .ClampToEdge,
-		maxAnisotropy = 1,
-	})
+		texture_view := wgpu.TextureCreateView(texture, &{
+			format          = .RGBA8Unorm,
+			dimension       = ._2D,
+			mipLevelCount   = 1,
+			arrayLayerCount = 1,
+			aspect          = .All,
+		})
 
-	imgui.FontAtlas_SetTexID(io.Fonts, cast(imgui.TextureID)cast(uintptr)bd.renderResources.fontTextureView)
+		imgui.TextureData_SetTexID(tex, auto_cast cast(uintptr)texture_view)
+		tex.BackendUserData = texture
+		// We don't set tex->Status to ImTextureStatus_OK to let the code fallthrough below.
+	}
+
+	if tex.Status == .WantCreate || tex.Status == .WantUpdates {
+		assert(tex.Format == .RGBA32)
+
+		upload_x := 0 if tex.Status == .WantCreate else cast(u32)tex.UpdateRect.x
+		upload_y := 0 if tex.Status == .WantCreate else cast(u32)tex.UpdateRect.y
+		upload_w := cast(u32)tex.Width if tex.Status == .WantCreate else cast(u32)tex.UpdateRect.w
+		upload_h := cast(u32)tex.Height if tex.Status == .WantCreate else cast(u32)tex.UpdateRect.h
+
+		texture := cast(wgpu.Texture)tex.BackendUserData
+
+		dst_view := wgpu.TexelCopyTextureInfo {
+			texture = texture,
+			mipLevel = 0,
+			origin = { upload_x, upload_y, 0 },
+			aspect = .All,
+		}
+		layout := wgpu.TexelCopyBufferLayout {
+			offset = 0,
+			bytesPerRow = cast(u32)tex.Width * cast(u32)tex.BytesPerPixel,
+			rowsPerImage = upload_h,
+		}
+		write_size := wgpu.Extent3D { upload_w, upload_h, 1 }
+
+		wgpu.QueueWriteTexture(
+			bd.defaultQueue,
+			&dst_view,
+			imgui.TextureData_GetPixelsAt(tex, cast(i32)upload_x, cast(i32)upload_y),
+			cast(uint)tex.Width * cast(uint)tex.Height * cast(uint)tex.BytesPerPixel,
+			&layout,
+			&write_size,
+		)
+
+		imgui.TextureData_SetStatus(tex, .OK)
+	}
+
+	if tex.Status == .WantDestroy && tex.UnusedFrames > 0 {
+		DestroyTexture(tex)
+	}
 }
 
 @(private)
@@ -451,7 +487,16 @@ CreateDeviceObjects :: proc() {
 		},
 	})
 
-	CreateFontsTexture()
+	bd.renderResources.sampler = wgpu.DeviceCreateSampler(bd.device, &{
+		minFilter     = .Linear,
+		magFilter     = .Linear,
+		mipmapFilter  = .Linear,
+		addressModeU  = .ClampToEdge,
+		addressModeV  = .ClampToEdge,
+		addressModeW  = .ClampToEdge,
+		maxAnisotropy = 1,
+	})
+
 	CreateUniformBuffer()
 
 	bd.renderResources.commonBindGroup = wgpu.DeviceCreateBindGroup(bd.device, &{
@@ -492,8 +537,15 @@ InvalidateDeviceObjects :: proc() {
 	wgpu.BindGroupRelease(bd.renderResources.commonBindGroup)
 	wgpu.BindGroupLayoutRelease(bd.renderResources.imageBindGroupLayout)
 
-	io := imgui.GetIO()
-	imgui.FontAtlas_SetTexID(io.Fonts, imgui.TextureID{})
+	io := imgui.GetPlatformIO()
+	textures := (cast([^]^imgui.TextureData)io.Textures.Data)[:io.Textures.Size]
+	if textures != nil {
+		for tex in textures {
+			if tex.RefCount == 1 {
+				DestroyTexture(tex)
+			}
+		}
+	}
 
 	for &frame in bd.frameResources {
 		wgpu.BufferRelease(frame.indexBuffer)
