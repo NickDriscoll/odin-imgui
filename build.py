@@ -179,17 +179,6 @@ def get_platform_imgui_lib_name() -> str:
 
 	return f'imgui_{system.lower()}_{processor}.{binary_ext}'
 
-# TODO[TS]: This works, but there's a bug in Python, which makes cl.exe return with
-# exit code 2 for no god damn reason at all, if not run with run_vcvars.
-# If we're on windows, we can check for cl.exe, and re execute after calling vcvarsall, if available.
-def did_re_execute() -> bool:
-	if platform.system() != "Windows": return False
-	if has_tool("cl"): return False
-	if "-no_reexecute" in sys.argv: return False
-	print("Re-executing with vcvarsall..")
-	os.system("".join(["vcvarsall.bat x64 && ", sys.executable, " build.py -no_reexecute"]))
-	return True
-
 def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], wasm: bool):
 	# Basic flags
 	# We aren't meant to have IMGUI_IMPL_API be extern "C"?
@@ -257,7 +246,6 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 	os.chdir("temp")
 
 	# cl.exe, *in particular*, won't work without running vcvarsall first, even if cl.exe is in the path.
-	# See did_re_execute
 	if platform_win32_like:  exec_vcvars(["cl"] + compile_flags + ["/c"] + all_sources, "Compiling sources")
 	elif platform_unix_like: exec(["clang"] + compile_flags + ["-c"] + all_sources, "Compiling sources")
 
@@ -269,22 +257,16 @@ def compile(backend_deps_names: typing.Set[str], all_sources: typing.List[str], 
 		shutil.rmtree(path="wasm", ignore_errors=True)
 		os.mkdir("wasm")
 		copy("temp", all_objects, "wasm")
-	elif platform_win32_like: exec(["lib", "/OUT:" + dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
+	elif platform_win32_like: exec_vcvars(["lib", "/OUT:" + dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
 	elif platform_unix_like:  exec(["ar", "rcs", dest_binary] + map_to_folder(all_objects, "temp"), "Making library from objects")
 
 def main():
 	assertx(path.isfile("build.py"), "You have to run the script from within the repository for now!")
 
-	if did_re_execute(): return
-
 	# Check that CLI tools are available
 	assertx(has_tool("git"), "Git not available!")
 
-	if platform.system() == "Windows":
-		pass
-		# Fun times! We can't check for this, for the reasons described above did_re_execute()
-		# assertx(has_tool("cl") and has_tool("lib"), "cl.exe or lib.exe not in path - did you run vcvarsall.bat?")
-	else:
+	if platform_unix_like:
 		assertx(has_tool("clang"), "clang not found!")
 		assertx(has_tool("ar"), "ar not found!")
 
