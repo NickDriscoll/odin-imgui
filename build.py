@@ -24,7 +24,7 @@ git_heads = {
 # Note - tested with Odin version `dev-2025-07`
 
 # @CONFIGURE: Elements must be keys into below table
-wanted_backends = ["vulkan", "sdl2", "sdl3", "sdlrenderer3", "sdlgpu3", "opengl3", "sdlrenderer2", "glfw",
+wanted_backends = ["vulkan", "sdl2", "sdl3", "sdlrenderer3", "sdlgpu3", "opengl3", "glfw",
 				   "dx11", "dx12", "osx", "metal", "null", "wgpu", "webgl"]
 # Supported means that an impl bindings file exists, and that it has been tested.
 # Some backends (like dx12, win32) have bindings but not been tested.
@@ -46,7 +46,7 @@ backends = {
 	"sdl2":         { "supported": True,  "deps": ["sdl2"] },
 	"sdl3":         { "supported": True,  "deps": ["sdl3"] },
 	"sdlgpu3":      { "supported": True,  "deps": ["sdl3"] },
-	"sdlrenderer2": { "supported": True,  "deps": ["sdl2"] },
+	"sdlrenderer2": { "supported": False, "deps": ["sdl2"] },
 	"sdlrenderer3": { "supported": True,  "deps": ["sdl3"] },
 	"vulkan":       { "supported": True,  "defines": ["VK_NO_PROTOTYPES"], "deps": ["vulkan"] },
 	"webgl":        { "supported": True,  "odin": True },
@@ -56,11 +56,13 @@ backends = {
 }
 
 # Indirection for backend dependencies, as some might have the same dependency, and their commits can't get out of sync.
+# NOTE[TS]: the versions used here should represent the version in odin:vendor.
 backend_deps = {
-	"sdl2":   { "repo": "https://github.com/libsdl-org/SDL.git",               "commit": "release-2.28.3", "path": "SDL2" },
+	# NOTE[TS]: SDL2 renderer doesn't compile with this version, and is disabled for this reason.
+	"sdl2":   { "repo": "https://github.com/libsdl-org/SDL.git",               "commit": "release-2.0.16", "path": "SDL2" },
 	"sdl3":   { "repo": "https://github.com/libsdl-org/SDL.git",               "commit": "release-3.4.2",  "path": "SDL3" },
-	"glfw":   { "repo": "https://github.com/glfw/glfw.git",                    "commit": "3eaf125",        "path": "glfw" },
-	"vulkan": { "repo": "https://github.com/KhronosGroup/Vulkan-Headers.git",  "commit": "4f51aac",        "path": "Vulkan-Headers" },
+	"glfw":   { "repo": "https://github.com/glfw/glfw.git",                    "commit": "3.4",            "path": "glfw" },
+	"vulkan": { "repo": "https://github.com/KhronosGroup/Vulkan-Headers.git",  "commit": "v1.4.309",       "path": "Vulkan-Headers" },
 }
 
 # @CONFIGURE:

@@ -1,0 +1,3 @@
+ - Updated to ImGui 1.92.8-docking and Dear Bindings v20
+ - Added support for SDL3, SDL3_GPU, SDL3 renderer
+ - Removed support for SDL2 renderer
