@@ -40,7 +40,7 @@ DrawTextFlag :: enum i32 {
 
 
 // Character classification for word-wrapping logic
-WcharClass :: enum c.int {
+WcharClass :: enum i32 {
 	Blank,
 	Punct,
 	Other,
@@ -67,7 +67,7 @@ ItemStatusFlag :: enum i32 {
 
 
 // Extend ImGuiInputTextFlags_
-InputTextFlagsPrivate :: enum c.int {
+InputTextFlagsPrivate :: enum i32 {
 	// [Internal]
 	ImGuiInputTextFlags_Multiline = 67108864,             // For internal use by InputTextMultiline()
 	ImGuiInputTextFlags_TempInput = 134217728,            // For internal use by TempInputText(), will skip calling ItemAdd(). Require bounding-box to strictly match.
@@ -75,18 +75,18 @@ InputTextFlagsPrivate :: enum c.int {
 }
 
 // Extend ImGuiComboFlags_
-ComboFlagsPrivate :: enum c.int {
+ComboFlagsPrivate :: enum i32 {
 	ImGuiComboFlags_CustomPreview = 1048576, // enable BeginComboPreview()
 }
 
 // Extend ImGuiSliderFlags_
-SliderFlagsPrivate :: enum c.int {
+SliderFlagsPrivate :: enum i32 {
 	ImGuiSliderFlags_Vertical = 1048576, // Should this slider be orientated vertically?
 	ImGuiSliderFlags_ReadOnly = 2097152, // Consider using g.NextItemData.ItemFlags |= ImGuiItemFlags_ReadOnly instead.
 }
 
 // Extend ImGuiSelectableFlags_
-SelectableFlagsPrivate :: enum c.int {
+SelectableFlagsPrivate :: enum i32 {
 	// NB: need to be in sync with last value of ImGuiSelectableFlags_
 	ImGuiSelectableFlags_NoHoldingActiveID = 1048576,
 	ImGuiSelectableFlags_SelectOnClick = 4194304,         // Override button behavior to react on Click (default is Click+Release)
@@ -129,7 +129,7 @@ TooltipFlag :: enum i32 {
 
 // FIXME: this is in development, not exposed/functional as a generic feature yet.
 // Horizontal/Vertical enums are fixed to 0/1 so they may be used to index ImVec2
-LayoutType :: enum c.int {
+LayoutType :: enum i32 {
 	Horizontal,
 	Vertical,
 }
@@ -146,13 +146,13 @@ LogFlag :: enum i32 {
 LogFlags_OutputMask_ :: LogFlags{.OutputTTY,.OutputFile,.OutputBuffer,.OutputClipboard}
 
 // X/Y enums are fixed to 0/1 so they may be used to index ImVec2
-Axis :: enum c.int {
+Axis :: enum i32 {
 	None = -1,
 	X,
 	Y,
 }
 
-PlotType :: enum c.int {
+PlotType :: enum i32 {
 	Lines,
 	Histogram,
 }
@@ -201,13 +201,13 @@ NextItemDataFlag :: enum i32 {
 }
 
 
-PopupPositionPolicy :: enum c.int {
+PopupPositionPolicy :: enum i32 {
 	Default,
 	ComboBox,
 	Tooltip,
 }
 
-InputEventType :: enum c.int {
+InputEventType :: enum i32 {
 	None,
 	MousePos,
 	MouseWheel,
@@ -219,7 +219,7 @@ InputEventType :: enum c.int {
 	COUNT,
 }
 
-InputSource :: enum c.int {
+InputSource :: enum i32 {
 	None,
 	Mouse,    // Note: may be Mouse or TouchScreen or Pen. See io.MouseSource to distinguish them.
 	Keyboard,
@@ -283,7 +283,7 @@ NavMoveFlag :: enum i32 {
 
 NavMoveFlags_WrapMask_ :: NavMoveFlags{.LoopX,.LoopY,.WrapX,.WrapY}
 
-NavLayer :: enum c.int {
+NavLayer :: enum i32 {
 	Main,  // Main scrolling layer
 	Menu,  // Menu layer (access with Alt)
 	COUNT,
@@ -307,13 +307,13 @@ OldColumnFlag :: enum i32 {
 
 
 // Store the source authority (dock node vs window) of a field
-DataAuthority :: enum c.int {
+DataAuthority :: enum i32 {
 	Auto,
 	DockNode,
 	Window,
 }
 
-DockNodeState :: enum c.int {
+DockNodeState :: enum i32 {
 	Unknown,
 	HostWindowHiddenBecauseSingleWindow,
 	HostWindowHiddenBecauseWindowsAreResizing,
@@ -324,7 +324,7 @@ DockNodeState :: enum c.int {
 // We currently store the packed colors in a simple array window->DockStyle.Colors[].
 // A better solution may involve appending into a log of colors in ImGuiContext + store offsets into those arrays in ImGuiWindow,
 // but it would be more complex as we'd need to double-buffer both as e.g. drop target may refer to window from last frame.
-WindowDockStyleCol :: enum c.int {
+WindowDockStyleCol :: enum i32 {
 	Text,
 	TabHovered,
 	TabFocused,
@@ -338,7 +338,7 @@ WindowDockStyleCol :: enum c.int {
 }
 
 // This is experimental and not officially supported, it'll probably fall short of features, if/when it does we may backtrack.
-LocKey :: enum c.int { // Forward declared enum type ImGuiLocKey
+LocKey :: enum i32 { // Forward declared enum type ImGuiLocKey
 	VersionStr,
 	TableSizeOne,
 	TableSizeAllFit,
@@ -377,7 +377,7 @@ DebugLogFlag :: enum i32 {
 
 DebugLogFlags_EventMask_ :: DebugLogFlags{.EventError,.EventActiveId,.EventFocus,.EventPopup,.EventNav,.EventClipper,.EventSelection,.EventIO,.EventFont,.EventInputRouting,.EventDocking,.EventViewport}
 
-ContextHookType :: enum c.int {
+ContextHookType :: enum i32 {
 	NewFramePre,
 	NewFramePost,
 	EndFramePre,
@@ -389,7 +389,7 @@ ContextHookType :: enum c.int {
 }
 
 // Extend ImGuiTabBarFlags_
-TabBarFlagsPrivate :: enum c.int {
+TabBarFlagsPrivate :: enum i32 {
 	ImGuiTabBarFlags_DockNode = 1048576,     // Part of a dock node [we don't use this in the master branch but it facilitate branch syncing to keep this around]
 	ImGuiTabBarFlags_IsFocused = 2097152,
 	ImGuiTabBarFlags_SaveSettings = 4194304, // FIXME: Settings are handled by the docking system, this only request the tab bar to mark settings dirty when reordering tabs

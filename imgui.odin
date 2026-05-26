@@ -360,7 +360,7 @@ DragDropFlag :: enum i32 {
 DragDropFlags_AcceptPeekOnly :: DragDropFlags{.AcceptBeforeDelivery,.AcceptNoDrawDefaultRect} // For peeking ahead and inspecting the payload before delivery.
 
 // A primary data type
-DataType :: enum c.int {
+DataType :: enum i32 {
 	S8,     // signed char / char (with sensible compilers)
 	U8,     // unsigned char
 	S16,    // short
@@ -377,7 +377,7 @@ DataType :: enum c.int {
 }
 
 // A cardinal direction
-Dir :: enum c.int { // Forward declared enum type ImGuiDir
+Dir :: enum i32 { // Forward declared enum type ImGuiDir
 	None = -1,
 	Left,
 	Right,
@@ -387,7 +387,7 @@ Dir :: enum c.int { // Forward declared enum type ImGuiDir
 }
 
 // A sorting direction
-SortDirection :: enum c.int { // Forward declared enum type ImGuiSortDirection
+SortDirection :: enum i32 { // Forward declared enum type ImGuiSortDirection
 	None,
 	Ascending,  // Ascending = 0->9, A->Z etc.
 	Descending, // Descending = 9->0, Z->A etc.
@@ -399,7 +399,7 @@ SortDirection :: enum c.int { // Forward declared enum type ImGuiSortDirection
 // Read details about the 1.87+ transition : https://github.com/ocornut/imgui/issues/4921
 // Note that "Keys" related to physical keys and are not the same concept as input "Characters", the latter are submitted via io.AddInputCharacter().
 // The keyboard key enum values are named after the keys on a standard US keyboard, and on other keyboard types the keys reported may not match the keycaps.
-Key :: enum c.int { // Forward declared enum type ImGuiKey
+Key :: enum i32 { // Forward declared enum type ImGuiKey
 	// Keyboard
 	None,
 	NamedKey_BEGIN = 512, // First valid key value (other than 0)
@@ -646,7 +646,7 @@ BackendFlag :: enum i32 {
 
 
 // Enumeration for PushStyleColor() / PopStyleColor()
-Col :: enum c.int {
+Col :: enum i32 {
 	Text,
 	TextDisabled,
 	WindowBg,                  // Background of normal windows
@@ -721,7 +721,7 @@ Col :: enum c.int {
 //   - In Visual Studio w/ Visual Assist installed: Alt+G ("VAssistX.GoToImplementation") can also follow symbols inside comments.
 //   - In VS Code, CLion, etc.: Ctrl+Click can follow symbols inside comments.
 // - When changing this enum, you need to update the associated internal table GStyleVarInfo[] accordingly. This is where we link enum values to members offset/type.
-StyleVar :: enum c.int {
+StyleVar :: enum i32 {
 	// Enum name -------------------------- // Member in ImGuiStyle structure (see ImGuiStyle for descriptions)
 	Alpha,                       // float     Alpha
 	DisabledAlpha,               // float     DisabledAlpha
@@ -846,7 +846,7 @@ SliderFlags_InvalidMask_ :: i32(0x7000000F) // Meant to be of type SliderFlags /
 
 // Identify a mouse button.
 // Those values are guaranteed to be stable and we frequently use 0/1 directly. Named enums provided for convenience.
-MouseButton :: enum c.int {
+MouseButton :: enum i32 {
 	Left,
 	Right,
 	Middle,
@@ -855,7 +855,7 @@ MouseButton :: enum c.int {
 
 // Enumeration for GetMouseCursor()
 // User code may request backend to display given cursor by calling SetMouseCursor(), which is why we have some cursors that are marked unused here
-MouseCursor :: enum c.int {
+MouseCursor :: enum i32 {
 	None = -1,
 	Arrow,
 	TextInput,  // When hovering over InputText, etc.
@@ -875,7 +875,7 @@ MouseCursor :: enum c.int {
 // Historically we use "Mouse" terminology everywhere to indicate pointer data, e.g. MousePos, IsMousePressed(), io.AddMousePosEvent()
 // But that "Mouse" data can come from different source which occasionally may be useful for application to know about.
 // You can submit a change of pointer type using io.AddMouseSourceEvent().
-MouseSource :: enum c.int { // Forward declared enum type ImGuiMouseSource
+MouseSource :: enum i32 { // Forward declared enum type ImGuiMouseSource
 	Mouse,       // Input is coming from an actual mouse.
 	TouchScreen, // Input is coming from a touch screen (no hovering prior to initial press, less precise initial press aiming, dual-axis wheeling possible).
 	Pen,         // Input is coming from a pressure/magnetic pen (often used in conjunction with high-sampling rates).
@@ -885,7 +885,7 @@ MouseSource :: enum c.int { // Forward declared enum type ImGuiMouseSource
 // Enumeration for ImGui::SetNextWindow***(), SetWindow***(), SetNextItem***() functions
 // Represent a condition.
 // Important: Treat as a regular enum! Do NOT combine multiple values using binary operators! All the functions above treat 0 as a shortcut to ImGuiCond_Always.
-Cond :: enum c.int {
+Cond :: enum i32 {
 	None,             // No condition (always set the variable), same as _Always
 	Always,           // No condition (always set the variable), same as _None
 	Once,             // Set the variable once per runtime session (only the first call will succeed)
@@ -1015,7 +1015,7 @@ TableRowFlag :: enum i32 {
 // When using ImGuiTableFlags_RowBg on the table, each row has the RowBg0 color automatically set for odd/even rows.
 // If you set the color of RowBg0 target, your color will override the existing RowBg0 color.
 // If you set the color of RowBg1 or ColumnBg1 target, your color will blend over the RowBg0 color.
-TableBgTarget :: enum c.int {
+TableBgTarget :: enum i32 {
 	None,
 	RowBg0, // Set row background color 0 (generally used for background, automatically set when ImGuiTableFlags_RowBg is used)
 	RowBg1, // Set row background color 1 (generally used for selection marking)
@@ -1056,7 +1056,7 @@ MultiSelectFlag :: enum i32 {
 MultiSelectFlags_SelectOnMask_ :: MultiSelectFlags{.SelectOnAuto,.SelectOnClickAlways,.SelectOnClickRelease}
 
 // Selection request type
-SelectionRequestType :: enum c.int {
+SelectionRequestType :: enum i32 {
 	None,
 	SetAll,   // Request app to clear selection (if Selected==false) or select all items (if Selected==true). We cannot set RangeFirstItem/RangeLastItem as its contents is entirely up to user (not necessarily an index)
 	SetRange, // Request app to select/unselect [RangeFirstItem..RangeLastItem] items (inclusive) based on value of Selected. Only EndMultiSelect() request this, app code can read after BeginMultiSelect() and it will always be false.
@@ -1092,13 +1092,13 @@ DrawListFlag :: enum i32 {
 
 
 // Most standard backends only support RGBA32 but we provide a single channel option for low-resource/embedded systems.
-TextureFormat :: enum c.int {
+TextureFormat :: enum i32 {
 	RGBA32, // 4 components per pixel, each is unsigned 8-bit. Total size = TexWidth * TexHeight * 4
 	Alpha8, // 1 component per pixel, each is unsigned 8-bit. Total size = TexWidth * TexHeight
 }
 
 // Status of a texture to communicate with Renderer Backend.
-TextureStatus :: enum c.int {
+TextureStatus :: enum i32 {
 	OK,
 	Destroyed,   // Backend destroyed the texture.
 	WantCreate,  // Requesting backend to create the texture. Set status OK when done.

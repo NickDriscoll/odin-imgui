@@ -74,7 +74,7 @@ It seems likely to me that SDL3, and maybe Android will exist in vendor in the f
 | GLFW           |     Yes      |     Yes     |                                                                      |
 | GLUT           |      No      |     No      | Obsolete. Likely will never be implemented.                          |
 | Metal          |     Yes      |     Yes     |                                                                      |
-| Null           |      No      |     No      | Note: dedicated null backend. Different from the existing null example. |
+| Null           |      Yes     |     yes     |                                                                      |
 | OpenGL 2       |      No      |     No      |                                                                      |
 | OpenGL 3       |     Yes      |     Yes     |                                                                      |
 | OSX            |     Yes      |     No      |                                                                      |

@@ -2,40 +2,40 @@ package imgui_example_null
 
 // This is a copy of the "null" example from ImGui
 // https://github.com/ocornut/imgui/blob/docking/examples/example_null/main.cpp
-// Based on the above at tag `v1.91.1-docking` (506f7e)
+// Based on the above at tag `v1.92.8-docking` (506f7e)
 
-// TODO[TS]: THIS IS KNOWINGLY BROKEN -- MUST BE UPDATED TO THE EXPLICIT NULL BACKEND
-
-import im "../.."
+import imgui "../.."
+import "../../imgui_impl_null"
 
 import "core:fmt"
 
 main :: proc() {
-	im.CHECKVERSION()
-	im.CreateContext()
+	imgui.CHECKVERSION()
+
+	imgui.CreateContext()
 	defer {
 		fmt.println("DestroyContext()")
-		im.DestroyContext()
+		imgui.DestroyContext()
 	}
-	io := im.GetIO()
+	io := imgui.GetIO()
 
-	// Build atlas
-	tex_pixels: ^u8
-	tex_w, tex_h: i32
-	im.FontAtlas_GetTexDataAsRGBA32(io.Fonts, &tex_pixels, &tex_w, &tex_h)
+	imgui_impl_null.Platform_Init()
+	defer imgui_impl_null.Platform_Shutdown()
+	imgui_impl_null.Render_Init()
+	defer imgui_impl_null.Render_Shutdown()
 
 	for i in 0..<20 {
 		fmt.printf("NewFrame() {}\n", i)
-		io.DisplaySize = {1920, 1080}
-		io.DeltaTime = 1.0 / 60.0
-		im.NewFrame()
+		imgui_impl_null.Platform_NewFrame()
+		imgui_impl_null.Render_NewFrame()
+		imgui.NewFrame()
 
 		@(static) f: f32
-		im.Text("Hello, world!")
-		im.SliderFloat("float", &f, 0, 1)
-		im.Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0 / io.Framerate, io.Framerate)
-		im.ShowDemoWindow()
+		imgui.Text("Hello, world!")
+		imgui.SliderFloat("float", &f, 0, 1)
+		imgui.Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0 / io.Framerate, io.Framerate)
+		imgui.ShowDemoWindow()
 
-		im.Render()
+		imgui.Render()
 	}
 }

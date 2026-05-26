@@ -24,7 +24,7 @@ git_heads = {
 # Note - tested with Odin version `dev-2025-07`
 
 # @CONFIGURE: Elements must be keys into below table
-wanted_backends = ["vulkan", "sdl2", "opengl3", "sdlrenderer2", "glfw", "dx11", "dx12", "osx", "metal", "wgpu", "webgl"]
+wanted_backends = ["vulkan", "sdl2", "opengl3", "sdlrenderer2", "glfw", "dx11", "dx12", "osx", "metal", "null", "wgpu", "webgl"]
 # Supported means that an impl bindings file exists, and that it has been tested.
 # Some backends (like dx12, win32) have bindings but not been tested.
 backends = {
@@ -38,6 +38,7 @@ backends = {
 	"glfw":         { "supported": True,  "deps": ["glfw"] },
 	"glut":         { "supported": False },
 	"metal":        { "supported": True,  "enabled_on": ["darwin"] },
+	"null":         { "supported": True },
 	"opengl2":      { "supported": False },
 	"opengl3":      { "supported": True  },
 	"osx":          { "supported": False, "enabled_on": ["darwin"] },
@@ -128,7 +129,7 @@ def glob_copy(root_dir: str, glob_pattern: str, dest_dir: str):
 	copy(root_dir, the_files, dest_dir)
 	return the_files
 
-def platform_select(the_options):
+def platform_select(the_options) -> list[str]:
 	""" Given a dict like eg. { "windows": "/DCOOL_DEFINE", "linux, darwin": "-DCOOL_DEFINE" }
 	Returns the correct value for the active platform. """
 	our_platform = platform.system().lower()
@@ -138,6 +139,7 @@ def platform_select(the_options):
 
 	print(the_options)
 	assertx(False, f"Couldn't find active platform ({our_platform}) in the above options!")
+	return []
 
 def pp(the_path: str) -> str:
 	""" Get Platform Path. Given a path with '/' as a delimiter, returns an appropriate sys.platform path """
