@@ -1,8 +1,6 @@
 #+build windows
 package imgui_impl_win32
 
-import "core:c"
-
 import "core:sys/windows"
 
 when      ODIN_OS == .Windows { foreign import lib "../imgui_windows_x64.lib" }
@@ -18,7 +16,7 @@ else when ODIN_OS == .Darwin  {
 // This poses no issue for Odin, so we use HWND, and don't #if 0 out this function.
 
 // imgui_impl_win32.h
-// Last checked `v1.91.7-docking` (a9cd0f5)
+// Last checked `v1.92.8-docking` (2a08c87)
 @(link_prefix="ImGui_ImplWin32_")
 foreign lib {
 	Init          :: proc(hwnd: windows.HWND) -> bool ---
@@ -37,8 +35,8 @@ foreign lib {
 	//   but most of the functions provided by Microsoft require Windows 8.1/10+ SDK at compile time and Windows 8/10+ at runtime,
 	//   neither we want to require the user to have. So we dynamically select and load those functions to avoid dependencies.
 	EnableDpiAwareness    :: proc() ---
-	GetDpiScaleForHwnd    :: proc(hwnd: windows.HWND) -> c.float ---
-	GetDpiScaleForMonitor :: proc(monitor: windows.HMONITOR) -> c.float ---
+	GetDpiScaleForHwnd    :: proc(hwnd: windows.HWND) -> f32 ---
+	GetDpiScaleForMonitor :: proc(monitor: windows.HMONITOR) -> f32 ---
 
 	// Transparency related helpers (optional) [experimental]
 	// - Use to enable alpha compositing transparency with the desktop.

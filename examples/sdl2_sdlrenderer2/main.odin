@@ -11,6 +11,7 @@ import "../../imgui_impl_sdlrenderer2"
 
 import sdl "vendor:sdl2"
 // Required for SDL_RenderGeometryRaw()
+// TODO: This has been the case for a long time: the bindings should be updated, or this backend should be removed.
 #assert(sdl.MAJOR_VERSION >= 2)
 #assert(sdl.MINOR_VERSION >= 0)
 #assert(sdl.PATCHLEVEL >= 18)

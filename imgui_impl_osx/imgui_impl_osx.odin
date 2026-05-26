@@ -8,7 +8,7 @@ else when ODIN_OS == .Darwin  {
 }
 
 // imgui_impl_osx.h
-// Last checked `v1.91.7-docking` (a9cd0f5)
+// Last checked `v1.92.8-docking` (a0a6639)
 @(link_prefix="ImGui_ImplOSX_")
 foreign lib {
 	Init     :: proc(view: rawptr) -> bool ---

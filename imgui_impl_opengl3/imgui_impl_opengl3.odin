@@ -9,7 +9,7 @@ else when ODIN_OS == .Darwin  {
 }
 
 // imgui_impl_opengl3.h
-// Last checked `v1.91.7-docking` (a9cd0f5)
+// Last checked `v1.92.8-docking` (2a08c87)
 @(link_prefix="ImGui_ImplOpenGL3_")
 foreign lib {
 	// Backend API
@@ -19,8 +19,9 @@ foreign lib {
 	RenderDrawData :: proc(draw_data: ^imgui.DrawData) ---
 
 	// (Optional) Called by Init/NewFrame/Shutdown
-	CreateFontsTexture   :: proc() -> bool ---
-	DestroyFontsTexture  :: proc() ---
 	CreateDeviceObjects  :: proc() -> bool ---
 	DestroyDeviceObjects :: proc() ---
+
+	// (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.
+	UpdateTexture :: proc(tex: ^imgui.TextureData) ---
 }

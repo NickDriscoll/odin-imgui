@@ -7,7 +7,7 @@ import mtl "vendor:darwin/Metal"
 when      ODIN_OS == .Windows { foreign import lib "../imgui_windows_x64.lib" }
 else when ODIN_OS == .Linux   { foreign import lib "../imgui_linux_x64.a" }
 else when ODIN_OS == .Darwin  {
-	when ODIN_ARCH == .amd64 { 
+	when ODIN_ARCH == .amd64 {
 		foreign import lib {
 			"../imgui_darwin_x64.a",
 			"system:QuartzCore.framework",
@@ -21,7 +21,7 @@ else when ODIN_OS == .Darwin  {
 }
 
 // imgui_impl_metal.h
-// Last checked `v1.91.7-docking` (a9cd0f5)
+// Last checked `v1.92.8-docking` (310f3c8)
 @(link_prefix="ImGui_ImplMetal_")
 foreign lib {
 	Init           :: proc(device: ^mtl.Device) -> bool ---
@@ -32,8 +32,9 @@ foreign lib {
 						   commandEncoder: ^mtl.RenderCommandEncoder) ---
 
 	// Called by Init/NewFrame/Shutdown
-	CreateFontsTexture   :: proc(device: ^mtl.Device) -> bool ---
-	DestroyFontsTexture  :: proc() ---
 	CreateDeviceObjects  :: proc(device: ^mtl.Device) -> bool ---
 	DestroyDeviceObjects :: proc() ---
+
+	// (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.
+	UpdateTexture :: proc(tex: ^imgui.TextureData) ---
 }

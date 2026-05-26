@@ -4,6 +4,8 @@ package imgui_example_null
 // https://github.com/ocornut/imgui/blob/docking/examples/example_null/main.cpp
 // Based on the above at tag `v1.91.1-docking` (506f7e)
 
+// TODO[TS]: THIS IS KNOWINGLY BROKEN -- MUST BE UPDATED TO THE EXPLICIT NULL BACKEND
+
 import im "../.."
 
 import "core:fmt"

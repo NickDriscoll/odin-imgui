@@ -1,7 +1,5 @@
 package imgui_impl_glfw
 
-import "core:c"
-
 import "vendor:glfw"
 
 when      ODIN_OS == .Windows { foreign import lib "../imgui_windows_x64.lib" }
@@ -11,7 +9,7 @@ else when ODIN_OS == .Darwin  {
 }
 
 // imgui_impl_glfw.h
-// Last checked `v1.91.7-docking` (a9cd0f5)
+// Last checked `v1.92.8-docking` (943fcc4)
 @(link_prefix="ImGui_ImplGlfw_")
 foreign lib {
 	InitForOpenGL :: proc(window: glfw.WindowHandle, install_callbacks: bool) -> bool ---
@@ -31,12 +29,17 @@ foreign lib {
 	SetCallbacksChainForAllWindows :: proc(chain_for_all_windows: bool) ---
 
 	// GLFW callbacks (individual callbacks to call yourself if you didn't install callbacks)
-	WindowFocusCallback :: proc(window: glfw.WindowHandle, focused: c.int) --- // Since 1.84
-	CursorEnterCallback :: proc(window: glfw.WindowHandle, entered: c.int) --- // Since 1.84
+	WindowFocusCallback :: proc(window: glfw.WindowHandle, focused: i32) --- // Since 1.84
+	CursorEnterCallback :: proc(window: glfw.WindowHandle, entered: i32) --- // Since 1.84
 	CursorPosCallback   :: proc(window: glfw.WindowHandle, x: f64, y: f64) --- // Since 1.87
-	MouseButtonCallback :: proc(window: glfw.WindowHandle, button: c.int, action: c.int, mods: c.int) ---
+	MouseButtonCallback :: proc(window: glfw.WindowHandle, button: i32, action: i32, mods: i32) ---
 	ScrollCallback      :: proc(window: glfw.WindowHandle, xoffset: f64, yoffset: f64) ---
-	KeyCallback         :: proc(window: glfw.WindowHandle, key: c.int, scancode: c.int, action: c.int, mods: c.int) ---
-	CharCallback        :: proc(window: glfw.WindowHandle, c: c.uint) ---
-	MonitorCallback     :: proc(monitor: glfw.MonitorHandle, event: c.int) ---
+	KeyCallback         :: proc(window: glfw.WindowHandle, key: i32, scancode: i32, action: i32, mods: i32) ---
+	CharCallback        :: proc(window: glfw.WindowHandle, c: u32) ---
+	MonitorCallback     :: proc(monitor: glfw.MonitorHandle, event: i32) ---
+
+	// GLFW helpers
+	Sleep                     :: proc(milliseconds: i32) ---
+	GetContentScaleForWindow  :: proc(window: glfw.WindowHandle) -> f32 ---
+	GetContentScaleForMonitor :: proc(monitor: glfw.MonitorHandle) -> f32 ---
 }

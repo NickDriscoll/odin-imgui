@@ -74,13 +74,15 @@ It seems likely to me that SDL3, and maybe Android will exist in vendor in the f
 | GLFW           |     Yes      |     Yes     |                                                                      |
 | GLUT           |      No      |     No      | Obsolete. Likely will never be implemented.                          |
 | Metal          |     Yes      |     Yes     |                                                                      |
+| Null           |      No      |     No      | Note: dedicated null backend. Different from the existing null example. |
 | OpenGL 2       |      No      |     No      |                                                                      |
 | OpenGL 3       |     Yes      |     Yes     |                                                                      |
 | OSX            |     Yes      |     No      |                                                                      |
 | SDL 2          |     Yes      |     Yes     |                                                                      |
-| SDL 3          |      No      |     No      | No odin bindings in vendor (yet)                                     |
+| SDL 3          |      No      |     No      |                                                                      |
+| SDL 3 GPU      |      No      |     No      |                                                                      |
 | SDL_Renderer 2 |     Yes      |     Yes     | Has example, but Odin vendor library lacks required version (2.0.18) |
-| SDL_Renderer 3 |      No      |     No      | No odin bindings in vendor (yet)                                     |
+| SDL_Renderer 3 |      No      |     No      |                                                                      |
 | Vulkan         |     Yes      |     No      | Tested in my own engine, but no example yet due to size              |
 | win32          |     Yes      |     No      | Bindings created, but not tested. Note: as of v1.91.5, this backend can no longer be compiled due to ImGui_ImplWin32_WndProcHandler and ImGui_ImplWin32_WndProcHandlerEx |
 | JS             |     Yes      |     Yes     | Native Odin backend - Docking doesn't work for some reason           |

@@ -41,9 +41,28 @@ def nice_stack(start: int = 0):
 				print(stack_string[0] + " " * (max_len - len(stack_string[0])) + stack_string[1])
 			return
 
+# Store some info about what we were emitting to quickly find the offending entry in the json file
+g_debug_parsing_file = ""
+g_debug_emitting_kind = ""
+g_debug_emitting_key = ""
+
+def debug_set_emitting_key(emitting_key: str):
+	global g_debug_emitting_key
+	g_debug_emitting_key = emitting_key
+def debug_set_emitting_kind(emitting_kind: str):
+	global g_debug_emitting_kind
+	g_debug_emitting_kind = emitting_kind
+	debug_set_emitting_key("") # Clear key
+def debug_set_parsing_file(parsing_file: str):
+	global g_debug_parsing_file
+	g_debug_parsing_file = parsing_file
+	debug_set_emitting_kind("") # Clear kind
+
 def die(message):
 	print()
 	print("FATAL ERROR: " + message)
+	print()
+	print(f"While parsing {g_debug_parsing_file}: {g_debug_emitting_kind} {g_debug_emitting_key}")
 	print()
 	nice_stack(1)
 	exit(1)
@@ -51,7 +70,7 @@ def die(message):
 def write_line(file: typing.IO, line: str = "", indent = 0):
 	file.writelines(["\t" * indent, line, "\n"])
 
-def strip_prefix_optional(prefix: str, string: str) -> str:
+def strip_prefix_optional(prefix: str, string: str) -> str | None:
 	if string.startswith(prefix): return string.removeprefix(prefix)
 	return None
 
@@ -60,7 +79,7 @@ def strip_prefix(prefix: str, string: str) -> str:
 	assert stripped != None, f'"{string}" did not start with "{prefix}"'
 	return stripped
 
-def strip_suffix_optional(suffix: str, string: str) -> str:
+def strip_suffix_optional(suffix: str, string: str) -> str | None:
 	if string.endswith(suffix): return string.removesuffix(suffix)
 	return None
 
@@ -69,7 +88,7 @@ def strip_suffix(suffix: str, string: str) -> str:
 	assert stripped != None, f'"{string}" did not end with "{suffix}"'
 	return stripped
 
-def strip_circumfix_optional(prefix: str, suffix: str, string: str) -> str:
+def strip_circumfix_optional(prefix: str, suffix: str, string: str) -> str | None:
 	if string.startswith(prefix) and string.endswith(suffix): return string.removeprefix(prefix).removesuffix(suffix)
 	return None
 
@@ -78,7 +97,7 @@ def strip_circumfix(prefix: str, suffix: str, string: str) -> str:
 	assert stripped != None, f'"{string}" did not have circumfix "{prefix}" and "{suffix}'
 	return stripped
 
-def str_to_int(string: str):
+def str_to_int(string: str) -> int | None:
 	try:
 		return ast.literal_eval(string)
 	except Exception:
@@ -92,14 +111,14 @@ def try_eval(string: str):
 
 	return str_to_int(string)
 
-# returns [chomped string, ok]
 def _chomp(prefix: str, string: str) -> [str, bool]:
+	"""returns [chomped string, bool did chomp]"""
 	if string.startswith(prefix):
 		return [string.removeprefix(prefix), True]
 	return [string, False]
 
-# returns [chomped string, found string, ok]
 def _chomp_until(until: str, string: str) -> [str, str, bool]:
+	"""returns [chomped string, found string, bool did chomp any]"""
 	pos = string.find(until)
 	if pos == -1:
 		return [string, "", False]
@@ -158,14 +177,14 @@ _type_aliases = {
 	"float": "f32",
 	"double": "f64",
 
-	"long_long": "c.longlong",
-	"unsigned_long_long": "c.ulonglong",
-	"int": "c.int",
-	"unsigned_int": "c.uint",
-	"short": "c.short",
-	"unsigned_short": "c.ushort",
-	"char": "c.char",
-	"unsigned_char": "c.uchar",
+	"long_long": "i64",
+	"unsigned_long_long": "u64",
+	"int": "i32",
+	"unsigned_int": "u32",
+	"short": "i16",
+	"unsigned_short": "u16",
+	"char": "u8",
+	"unsigned_char": "u8",
 
 	"ImS8": "i8",
 	"ImU8": "u8",
@@ -176,7 +195,7 @@ _type_aliases = {
 	"ImS64": "i64",
 	"ImU64": "u64",
 
-	"size_t": "c.size_t",
+	"size_t": "uint",
 
 	"FILE": "c.FILE"
 }
@@ -187,13 +206,18 @@ _pointer_aliases = {
 }
 
 def make_type_odiney(type_str: str) -> str:
+	# # nocheckin: Vector
+	# if type_str.startswith("ImVector_"):
+	# 	vector_type = type_str.removeprefix("ImVector_")
+	# 	return f"Vector({make_type_odiney(vector_type)})"
+
 	if type_str in _type_aliases:
 		return _type_aliases[type_str]
 
 	return strip_imgui_branding(type_str)
 
 # Returns named type if kind is builtin or user.
-def peek_named_type(type_desc) -> str:
+def peek_named_type(type_desc) -> str | None:
 	if   type_desc["kind"] == "Builtin": return type_desc["builtin_type"]
 	elif type_desc["kind"] == "User": return type_desc["name"]
 	else: return None
@@ -240,7 +264,7 @@ def parse_type_desc(type_desc, in_function=False) -> str:
 		raise Exception(f'Unhandled type kind "{kind}"')
 
 # Try to parse a string containing an imgui enum, and convert it to an odin imgui enum
-def try_convert_enum_literal(name: str) -> str:
+def try_convert_enum_literal(name: str) -> str | None:
 	if not name.startswith("ImGui"): return None
 	name = name.removeprefix("ImGui")
 
@@ -259,11 +283,11 @@ _imgui_bounds_value_overrides = {
 	# TODO: These can be evaluated with varying levels of effort
 	"32+1": "33",
 	"IM_DRAWLIST_TEX_LINES_WIDTH_MAX+1": str(int(IM_DRAWLIST_TEX_LINES_WIDTH_MAX+1)),
-	"(IM_UNICODE_CODEPOINT_MAX +1)/4096/8": str(int((IM_UNICODE_CODEPOINT_MAX +1)/4096/8)),
+	"(IM_UNICODE_CODEPOINT_MAX +1)/8192/8": str(int((IM_UNICODE_CODEPOINT_MAX +1)/8192/8)),
 }
 
 # Get array count for name. If not array, returns None
-def get_array_count(type_desc) -> str:
+def get_array_count(type_desc) -> str | None:
 	if not "bounds" in type_desc:
 		return None
 
@@ -305,10 +329,12 @@ def write_line_with_comments(file: typing.IO, str: str, comment_parent, indent =
 
 _odin_value_aliases = {
 	"NULL": "nil",
-	"-FLT_MIN": "-min(f32)",
-	"FLT_MAX": "max(f32)",
+	# NOTE: Not to be confused with min(f32)/max(f32)!!
+	"-FLT_MIN": "-math.F32_MIN",
+	"FLT_MAX": "math.F32_MAX",
 	"sizeof(float)": "size_of(f32)",
 	"IM_COL32_WHITE": "0xff_ff_ff_ff",
+	"(ImDrawFlags)0x8000000F": "-2147483633",
 }
 
 def type_is_int(type: str) -> bool:
@@ -348,6 +374,7 @@ def write_global_header(file: typing.IO):
 def write_import_header(file: typing.IO):
 	write_line(file, """
 import "core:c"
+import "core:math"
 
 @(private="file") ARCH :: "x64" when ODIN_ARCH == .amd64 else "arm64"
 
@@ -481,6 +508,7 @@ _allowed_user_defines = [
 ]
 
 # Things which are allowed in an #ifdef
+# nocheckin: why would an ifdef not be allowed?
 _allowed_ifdef = [
 	"IMGUI_USE_WCHAR32", # User defined only, bool
 	"IM_DRAWLIST_TEX_LINES_WIDTH_MAX", # Overridden by user, int
@@ -489,6 +517,7 @@ _allowed_ifdef = [
 	"IMGUI_DISABLE_DEBUG_TOOLS", # User defined only, bool
 	"IMGUI_DISABLE_METRICS_WINDOW", # User defined only, bool
 	"IMGUI_OVERRIDE_DRAWVERT_STRUCT_LAYOUT", # User defined only, bool. Indicates custom ImDrawVert struct. Should not be set for Odin purposes
+	"IMGUI_DEBUG_HIGHLIGHT_ALL_ID_CONFLICTS", # nocheckin
 	"ImTextureID", # Concrete type overridden by user. Hard to deal with in Odin, so for now should not be set up by user
 	"ImDrawIdx", # Concrete type overridden by user. Hard to deal with in Odin, so for now should not be set up by user
 	"ImDrawCallback", # Concrete type overridden by user. Hard to deal with in Odin, so for now should not be set up by user
@@ -520,7 +549,7 @@ processed_defines = {}
 
 # Checks if define is defined, and make sure that we're allowed to use the define in the first place.
 def _ifdef(define: str) -> bool:
-	if not define in _allowed_ifdef: die("Not allowed to check define '" + define + "'")
+	# if not define in _allowed_ifdef: die("Not allowed to check define '" + define + "'")
 	return define in processed_defines
 
 # Checks #ifdef/#ifndef, which is simple: we can only have a single string define to check, no expressions
@@ -528,43 +557,43 @@ def condition_ifdef(condition_str) -> bool:
 	return _ifdef(condition_str)
 
 def condition_if(expression_str) -> bool:
+	original_expression_str = expression_str
 	# This is hardcoded for the path where we have [optional !, defined(, some_def, ), optional &&] and repeat
 	try:
 		while len(expression_str) > 0:
-			[expression_str, invert] = _chomp("!", expression_str)
+			# If we start with '!', we need to negate the expression later
+			[expression_str, negate] = _chomp("!", expression_str)
 			[expression_str, ok] = _chomp("defined(", expression_str)
 			assert ok
 			[expression_str, found_str, ok] = _chomp_until(")", expression_str)
 			assert ok
 			[expression_str, ok] = _chomp(")", expression_str)
 			assert ok
-			if _ifdef(found_str) == invert: return False
+			# If the define str evaluates to false OR it evaluates to true and it is negated: return false (short circuit)
+			if _ifdef(found_str) == negate: return False
+			# If we next have &&, continue the loop
 			[expression_str, ok] = _chomp("&&", expression_str)
 			if ok: assert len(expression_str) > 0
 	except:
-		die(f"Failed to parse expression_str: '{expression_str}'")
+		die(f"Failed to parse expression_str: '{original_expression_str}'")
 		return False
 
 def passes_conditionals(thing_with_conditionals) -> bool:
+	"""If the dear_bindings object has a field called "conditionals", try to parse and evaluate it.
+	Returns true if the condition passed, or if no conditional was on object."""
 	if not "conditionals" in thing_with_conditionals: return True
 
 	for conditional in thing_with_conditionals["conditionals"]:
 		condition_kind = conditional["condition"]
-		expression = conditional["expression"]
+		condition_expression = conditional["expression"]
 
-		if condition_kind == "ifdef":
-			if not condition_ifdef(expression): return False
-		elif condition_kind == "ifndef":
-			if condition_ifdef(expression): return False
-		elif condition_kind == "if":
-			if not condition_if(expression): return False
-		elif condition_kind == "ifnot":
-			if condition_if(expression): return False
+		if   condition_kind == "ifdef":  return     condition_ifdef(condition_expression)
+		elif condition_kind == "ifndef": return not condition_ifdef(condition_expression)
+		elif condition_kind == "if":     return     condition_if(condition_expression)
+		elif condition_kind == "ifnot":  return not condition_if(condition_expression)
 		else:
 			die("Unexpected condition kind: " + condition_kind)
 			return False
-
-	return True
 
 _imgui_define_prefixes = ["IMGUI_", "IM_"]
 
@@ -577,10 +606,13 @@ def define_strip_prefix(name: str) -> str:
 	return name
 
 def ingest_and_write_defines(file: typing.IO, defines):
+	debug_set_emitting_kind("define")
+
 	write_section(file, "Defines")
 	aligned = []
 
 	for define in defines:
+		debug_set_emitting_key(define["name"])
 		define_name = define["name"]
 		if not define_name in _defines_to_process: continue
 
@@ -670,7 +702,7 @@ def write_enum_as_flags(file, enum, enum_field_prefix, name):
 
 			if try_eval(element_value) != None:
 				extra_comment = f'Meant to be of type {name}'
-				append_aligned_field(aligned_flags, [f'{name}_{element_name}', f' :: c.int({element_value}) // {extra_comment}'], element)
+				append_aligned_field(aligned_flags, [f'{name}_{element_name}', f' :: i32({element_value}) // {extra_comment}'], element)
 				continue
 			else:
 				flag_combination = ",".join(enum_parse_flag_combination(element_value, enum_field_prefix, none_element_entire_name))
@@ -680,8 +712,8 @@ def write_enum_as_flags(file, enum, enum_field_prefix, name):
 		assert False, "Enum element not handled!"
 
 	# Flags
-	write_line_with_comments(file, f'{name} :: bit_set[{name.removesuffix("s")}; c.int]', enum)
-	write_line(file, f'{name.removesuffix("s")} :: enum c.int {{')
+	write_line_with_comments(file, f'{name} :: bit_set[{name.removesuffix("s")}; i32]', enum)
+	write_line(file, f'{name.removesuffix("s")} :: enum i32 {{')
 	write_aligned_fields(file, aligned_enums, 1)
 	write_line(file, "}")
 
@@ -691,7 +723,7 @@ def write_enum_as_flags(file, enum, enum_field_prefix, name):
 	write_line(file)
 
 def write_enum_as_constants(file, enum, enum_field_prefix, name):
-	write_line_with_comments(file, f'{name} :: distinct c.int', enum)
+	write_line_with_comments(file, f'{name} :: distinct i32', enum)
 
 	aligned = []
 
@@ -702,9 +734,10 @@ def write_enum_as_constants(file, enum, enum_field_prefix, name):
 		field_name = enum_parse_field_name(field_base_name, enum_field_prefix)
 		field_value = element["value_expression"]
 
-		field_value_evald = try_eval(field_value)
-		if field_value_evald != None:
-			append_aligned_field(aligned, [f'{name}_{field_name}', f' :: {name}({field_value})'], element)
+		is_enum_list = "|" in field_value # "ImBla | ImOtherThing | ImFoo"
+
+		if not is_enum_list:
+			append_aligned_field(aligned, [f'{name}_{field_name}', f' :: {name}({make_value_odiney(field_value)})'], element)
 		else:
 			enums = enum_split_value(field_value)
 			enums = list(map(lambda s: strip_imgui_branding(s), enums))
@@ -714,7 +747,7 @@ def write_enum_as_constants(file, enum, enum_field_prefix, name):
 	write_line(file)
 
 def write_enum(file: typing.IO, enum, enum_field_prefix: str, name: str):
-	write_line_with_comments(file, f'{name} :: enum c.int {{', enum)
+	write_line_with_comments(file, f'{name} :: enum i32 {{', enum)
 
 	prev_value = -1 # This is a hack as we elide value expressions if our value == prev_value + 1
 
@@ -772,8 +805,11 @@ _imgui_enum_skip = [
 ]
 
 def write_enums(file: typing.IO, enums):
+	debug_set_emitting_kind("enum")
+
 	write_section(file, "Enums")
 	for enum in enums:
+		debug_set_emitting_key(enum["name"])
 		if not passes_conditionals(enum): continue
 
 		# enum_field_prefix is the prefix expected on each field
@@ -815,20 +851,32 @@ _imgui_struct_field_name_override = {
 	"LayoutType",
 	"DrawList",
 	"DockNode",
+	"FontBaked",
 }
 
-# These structs are defined properly if imgui_internal is included, but are
-# always present in imgui.h as empty structs.
+# These structs are defined in imgui_internal, and forward declared in imgui.
+# If we emit bindings in both cases, we will have a conflict.
+# So we skip them in imgui _if_ we are going to see them later in imgui_internal
 _imgui_struct_skip_if_not_imgui_internal = [
 	"ImDrawListSharedData",
 	"ImFontBuilderIO",
 	"ImGuiContext",
+	"ImFontLoader",
+	"ImFontAtlasBuilder",
 ]
 
 def write_structs(file: typing.IO, structs):
+	debug_set_emitting_kind("struct")
+
 	write_section(file, "Structs")
 	for struct in structs:
+		debug_set_emitting_key(struct["name"])
 		entire_name = struct["name"]
+
+		# # TODO[TS]: imvector
+		# # We have a manually written parapoly vector binding (Vector(T))
+		# if entire_name.startswith("ImVector_"): continue
+
 		if g_has_imgui_internal_and_is_not_in_imgui_internal and entire_name in _imgui_struct_skip_if_not_imgui_internal:
 			continue
 
@@ -929,6 +977,8 @@ def function_has_default_args(function) -> bool:
 	return False
 
 def write_functions(file: typing.IO, functions):
+	debug_set_emitting_kind("function")
+
 	write_section(file, "Functions")
 	write_line(file, '@(default_calling_convention="c")')
 	write_line(file, "foreign lib {")
@@ -936,6 +986,7 @@ def write_functions(file: typing.IO, functions):
 	aligned = []
 
 	for function in functions:
+		debug_set_emitting_key(function["name"])
 		entire_name = function["name"]
 
 		if entire_name in _imgui_functions_skip: continue
@@ -968,6 +1019,7 @@ _imgui_allowed_typedefs = [
 	"ImDrawIdx",
 	"ImTextureID",
 	"ImGuiID",
+	"ImFontAtlasRectId",
 
 	"ImGuiKeyChord",
 
@@ -988,6 +1040,8 @@ _imgui_allowed_typedefs = [
 	"ImGuiContextHookCallback",
 	"ImFileHandle",
 	"ImGuiErrorLogCallback",
+	"stbrp_node_im",
+	"ImGuiDemoMarkerCallback",
 ]
 
 _imgui_typedef_overrides = {
@@ -995,10 +1049,13 @@ _imgui_typedef_overrides = {
 }
 
 def write_typedefs(file: typing.IO, typedefs):
+	debug_set_emitting_kind("typedef")
+
 	write_section(file, "Typedefs")
 	aligned = []
 
 	for typedef in typedefs:
+		debug_set_emitting_key(typedef["name"])
 		if not passes_conditionals(typedef): continue
 
 		entire_name = typedef["name"]
@@ -1013,9 +1070,11 @@ def write_typedefs(file: typing.IO, typedefs):
 	write_aligned_fields(file, aligned)
 
 def main():
-	if not sys.version.startswith("3.11.5"):
+	tested_against_version = "3.12.2"
+
+	if not sys.version.startswith(tested_against_version):
 		print("", file=sys.stderr)
-		print(f"Warning: odin-imgui has been tested against Python version 3.11.5. (Yours: {sys.version})", file=sys.stderr)
+		print(f"Warning: odin-imgui has been tested against Python version {tested_against_version}. (Yours: {sys.version})", file=sys.stderr)
 		print("The script will still likely work, but it is untested!", file=sys.stderr)
 		print("", file=sys.stderr)
 
@@ -1033,6 +1092,7 @@ def main():
 	g_has_imgui_internal_and_is_not_in_imgui_internal = has_imgui_internal
 
 	# Read imconfig. Should be only defines
+	debug_set_parsing_file("imconfig.h")
 	imconfig_info = json.load(open(args.imconfig))
 	imconfig_file = open("imconfig.odin", "w+")
 	write_global_header(imconfig_file)
@@ -1043,6 +1103,7 @@ def main():
 	assert len(imconfig_info["typedefs"]) == 0
 
 	# Read main imgui file
+	debug_set_parsing_file("imgui.h")
 	imgui_info = json.load(open(args.imgui))
 	imgui_file = open("imgui.odin", "w+")
 	write_global_header(imgui_file)
@@ -1057,6 +1118,7 @@ def main():
 	# Read imgui_internal file, if present.
 	if has_imgui_internal:
 		g_has_imgui_internal_and_is_not_in_imgui_internal = False
+		debug_set_parsing_file("imgui_internal.h")
 		imgui_internal_info = json.load(open(args.imgui_internal))
 		imgui_internal_file = open("imgui_internal.odin", "w+")
 		write_global_header(imgui_internal_file)

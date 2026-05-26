@@ -10,7 +10,7 @@ else when ODIN_OS == .Darwin  {
 }
 
 // imgui_impl_sdlrenderer2.h
-// Last checked `v1.91.7-docking` (a9cd0f5)
+// Last checked `v1.92.8-docking` (a310715)
 @(link_prefix="ImGui_ImplSDLRenderer2_")
 foreign lib {
 	Init           :: proc(renderer: ^sdl.Renderer) -> bool ---
@@ -19,10 +19,11 @@ foreign lib {
 	RenderDrawData :: proc(draw_data: ^imgui.DrawData, renderer: ^sdl.Renderer) ---
 
 	// Called by Init/NewFrame/Shutdown
-	CreateFontsTexture   :: proc() -> bool ---
-	DestroyFontsTexture  :: proc() ---
 	CreateDeviceObjects  :: proc() -> bool ---
 	DestroyDeviceObjects :: proc() ---
+
+	// (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.
+	UpdateTexture :: proc(tex: ^imgui.TextureData) ---
 }
 
 // [BETA] Selected render state data shared with callbacks.

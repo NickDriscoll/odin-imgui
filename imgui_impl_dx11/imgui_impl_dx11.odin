@@ -11,7 +11,7 @@ else when ODIN_OS == .Darwin  {
 }
 
 // imgui_impl_dx11.h
-// Last checked `v1.91.7-docking` (960a6f1)
+// Last checked `v1.92.8-docking` (a310715)
 @(link_prefix="ImGui_ImplDX11_")
 foreign lib {
 	Init           :: proc(device: ^d3d11.IDevice, device_context: ^d3d11.IDeviceContext) -> bool ---
@@ -22,6 +22,9 @@ foreign lib {
 	// Use if you want to reset your rendering device without losing Dear ImGui state.
 	InvalidateDeviceObjects :: proc() ---
 	CreateDeviceObjects     :: proc() -> bool ---
+
+	// (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.
+	UpdateTexture :: proc(tex: ^imgui.TextureData) ---
 }
 
 // [BETA] Selected render state data shared with callbacks.
@@ -30,6 +33,7 @@ foreign lib {
 RenderState :: struct {
     Device:               ^d3d11.IDevice,
     DeviceContext:        ^d3d11.IDeviceContext,
-    SamplerDefault:       ^d3d11.ISamplerState,
 	VertexConstantBuffer: ^d3d11.IBuffer,
+    SamplerLinear:        ^d3d11.ISamplerState, // Use ImDrawList::AddCallback(ImGui::GetPlatform().DrawCallback_SetSamplerLinear)
+    SamplerNearest:       ^d3d11.ISamplerState, // Use ImDrawList::AddCallback(ImGui::GetPlatform().DrawCallback_SetSamplerNearest)
 }
