@@ -67,7 +67,7 @@ backend_deps = {
 # @CONFIGURE:
 compile_debug = False
 # @CONFIGURE:
-build_wasm = True
+build_wasm = False
 
 our_compiler = "cl"
 if platform.system() != "Windows" or build_wasm:
